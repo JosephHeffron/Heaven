@@ -1,0 +1,10 @@
+[Unit]
+Description=Heaven, a backup every night
+
+[Timer]
+OnCalendar=*-*-* 03:15
+# Makes up for a night the server was off.
+Persistent=yes
+
+[Install]
+WantedBy=timers.target

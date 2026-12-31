@@ -1,0 +1,14 @@
+[Unit]
+Description=Heaven, only the VPN may reach it
+Wants=network-pre.target
+Before=network-pre.target caddy.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/heaven/firewall.nft
+ExecReload=/usr/sbin/nft -f /etc/heaven/firewall.nft
+ExecStop=/usr/sbin/nft delete table inet heaven
+
+[Install]
+WantedBy=multi-user.target

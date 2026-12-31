@@ -1,0 +1,6 @@
+{% load look %}{% if link %}
+  <div class="notice notice--success" role="status">
+    {% icon "check" %}<div><strong>{{ title }}</strong> Copy it now: it is shown only once.
+    <input class="copy" value="{{ link }}" readonly aria-label="Link to pass on"></div>
+  </div>
+{% endif %}

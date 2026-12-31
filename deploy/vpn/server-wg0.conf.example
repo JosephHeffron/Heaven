@@ -1,0 +1,13 @@
+# /etc/wireguard/wg0.conf on the server. Only if the VPN is to run on the server and not the router. Heaven does not read this.
+# Keys: `wg genkey | tee private.key | wg pubkey > public.key`, one pair for every device.
+# Never commit a filled-in copy.
+[Interface]
+Address = 10.77.0.1/24, fd77:4865:6176::1/64
+ListenPort = 51820
+PrivateKey = <SERVER PRIVATE KEY>
+
+# One of these for every phone and computer, each with its own number.
+[Peer]
+# Alice's phone
+PublicKey = <PUBLIC KEY OF THIS DEVICE>
+AllowedIPs = 10.77.0.11/32, fd77:4865:6176::11/128

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load look %}
+{% block title %}Trash | {{ project.NAME }}{% endblock %}
+{% block main %}
+  <div class="place" data-place>
+    <div class="place__name">
+      <h1>Trash</h1>
+      <p class="who">{% icon "trash" %}<span>{% if trash_days %}Deleted for good after {{ trash_days }} days{% else %}Kept until you put them back{% endif %}{% if user.is_admin %}. You also see shared files that others moved here{% endif %}</span></p>
+    </div>
+  </div>
+  {% if page.paginator.count %}
+    <ul role="list" class="trashed">
+      {% for item in page %}
+        <li>
+          {% file_icon item.ending %}
+          <span class="files__text">
+            <span class="files__open" title="{{ item.name }}"><span class="files__stem">{{ item|stem }}</span><span class="files__ending">{{ item.dot_ending }}</span></span>
+            <span class="files__where">{% if item.owner_id %}{% icon "lock" %}My Files{% else %}{% icon "people" %}Family Drive{% endif %}{% if item.folder %} / {{ item.folder.name }}{% endif %}</span>
+            <span class="files__where">{{ item.size|filesizeformat }} · Moved {{ item.trashed_at|date:"M j, Y" }}{% if item.trashed_by_id != user.pk %} by {{ item.trashed_by.name }}{% endif %}</span>
+          </span>
+          <form method="post" action="{% url 'drive:restore' item.pk %}">{% csrf_token %}<button class="button button--quiet">{% icon "undo" %}Put back<span class="unseen"> {{ item.name }}</span></button></form>
+        </li>
+      {% endfor %}
+    </ul>
+    {% include "_pages.html" %}
+  {% else %}
+    <div class="empty">{% icon "trash" %}<h2>Trash is empty</h2><p>Files you move to Trash wait here, so you can put them back.</p></div>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,19 @@
+#!/usr/sbin/nft -f
+# /etc/heaven/firewall.nft when the VPN runs on your router.
+#
+# Change the two ranges to the addresses your router gives to VPN clients. The router has to pass
+# those addresses on as they are. If it hides them behind its own address (NAT, "masquerade"), no
+# rule here can tell the VPN from the home network: turn that off for the VPN.
+# It says nothing about other ports, so it can stand beside the firewall you have.
+
+table inet heaven
+delete table inet heaven
+table inet heaven {
+	chain input {
+		type filter hook input priority filter - 5; policy accept;
+		iifname "lo" accept
+		ip saddr 10.77.0.0/24 tcp dport { 80, 443 } accept
+		ip6 saddr fd77:4865:6176::/64 tcp dport { 80, 443 } accept
+		meta l4proto { tcp, udp } th dport { 80, 443, 8000 } drop
+	}
+}

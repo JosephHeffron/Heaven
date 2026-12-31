@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load look %}
+{% block title %}Your account | {{ project.NAME }}{% endblock %}
+{% block main %}
+  <div class="narrow">
+    <div>
+      <h1>Your account</h1>
+      <p class="muted">{{ user.email }}, {{ user.role_name }}</p>
+    </div>
+    <form method="post" class="form">
+      {% csrf_token %}
+      {% include "_fields.html" %}
+      <button class="button">Save</button>
+    </form>
+    <ul role="list" class="rows rows--open">
+      <li><a href="{% url 'accounts:password' %}">{% icon "edit" %}<span>Change password</span><span class="go">{% icon "back" %}</span></a></li>
+      <li><a href="{% url 'accounts:two-step' %}">{% icon "lock" %}<span>Two-step sign-in</span><span class="muted">{% if user.two_step %}On{% else %}Off{% endif %}</span><span class="go">{% icon "back" %}</span></a></li>
+    </ul>
+  </div>
+{% endblock %}

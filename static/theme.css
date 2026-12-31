@@ -1,0 +1,149 @@
+/*
+ * The app's look. Colors, type, spacing and corners are set here and
+ * nowhere else; app.css and project.css only ever use these names. Write colors as #rrggbb: the
+ * tests read them and check that every text and background pair is readable.
+ */
+
+/* Inter, kept here so that nothing is fetched from another site. Its license is beside it. */
+@font-face {
+  font-family: 'Inter';
+  src: url('fonts/inter-ext.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range:
+    U+0, U+20, U+A0, U+100-130, U+132-148, U+14A-151, U+154-1C3, U+1C5-254, U+256-27B, U+27E-284,
+    U+286-290, U+292-2A4, U+2A6-2BA, U+2BC-2C5, U+2C7-2CC, U+2CE-2D7, U+2DD-301, U+303-304,
+    U+306-309, U+30C, U+30F, U+31B, U+323, U+326, U+328, U+1D00, U+1D0D, U+1D1B, U+1D43,
+    U+1D47-1D49, U+1D4D, U+1D4F-1D50, U+1D52, U+1D56-1D58, U+1D5B, U+1D62-1D65, U+1D9C, U+1DA0,
+    U+1DBB, U+1DBF, U+1E00-1E9B, U+1E9D-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20AF,
+    U+20B1-20B5, U+20B8-20BA, U+20BC-20BF, U+2113, U+2C7C, U+2C7F, U+A7FF;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('fonts/inter.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range:
+    U+0, U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+1D5-1D8, U+1DB-1DC, U+1DE-1DF, U+1FA-1FB,
+    U+22A-22D, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-30A, U+323, U+327, U+1E08-1E09,
+    U+1E2E-1E2F, U+1E4C-1E4F, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD,
+    U+1ED0-1ED9, U+2002, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026,
+    U+202F, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF;
+}
+
+:root {
+  color-scheme: light;
+
+  /* Page */
+  --color-bg: #ffffff;
+  --color-surface: #f3f6fb;
+  --color-text: #14233d;
+  --color-muted: #52647c;
+  --color-line: #e1e7f0;
+
+  /* Links, and the outline round whatever has keyboard focus */
+  --color-accent: #2259d6;
+  --color-focus: #2259d6;
+
+  /* The main button */
+  --color-action: #2259d6;
+  --color-action-hover: #1a48b3;
+  --color-on-action: #ffffff;
+
+  /* Messages */
+  --color-danger: #b42318;
+  --color-success: #17663a;
+
+  /* Not for words: the edge of a button, the cloud, folders and kinds of file */
+  --edge: #b9c6da;
+  --shade: rgb(20 35 61 / 14%);
+  --cloud-dark: #2259d6;
+  --cloud-light: #6faaff;
+  --folder-back: #2259d6;
+  --folder-front: #4a86f7;
+  --warn: #c2570c;
+  --page: #dfe6f1;
+  --fold: #b9c6da;
+  --pdf: #c92a22;
+  --sheet: #16794a;
+  --video: #6d3fd1;
+  --text: #2259d6;
+  --other: #52647c;
+
+  /* The round initials: one pair is you, the others are everybody else */
+  --tint-0: #dce7fd;
+  --ink-0: #1a48b3;
+  --tint-1: #e9defb;
+  --ink-1: #5a2ea6;
+  --tint-2: #fde3d3;
+  --ink-2: #8f3b0b;
+  --tint-3: #d3efe0;
+  --ink-3: #11573a;
+  --tint-4: #fbdce9;
+  --ink-4: #8d1d53;
+
+  /* Type */
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --body-leading: 1.5;
+  --text-s: 0.875rem;
+  --text-m: 1rem;
+  --text-l: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: clamp(1.75rem, 1.6rem + 0.7vw, 2.125rem);
+
+  /* Space, in steps of 8 */
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.5rem;
+  --space-4: 2rem;
+  --space-5: 3rem;
+
+  /* Shape */
+  --radius: 10px;
+  --wrap: 75rem;
+  --measure: 42rem;
+  --tap: 2.75rem;
+}
+
+/* Delete this block for an app that is always light. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --color-bg: #0f1826;
+    --color-surface: #1a2536;
+    --color-text: #e9eef7;
+    --color-muted: #a8b6ca;
+    --color-line: #2a374b;
+    --color-accent: #9dbcff;
+    --color-focus: #9dbcff;
+    --color-action: #9dbcff;
+    --color-action-hover: #bfd3ff;
+    --color-on-action: #0f1826;
+    --color-danger: #ffb4ab;
+    --color-success: #86d6a4;
+    --edge: #4a5b75;
+    --shade: rgb(0 0 0 / 45%);
+    --cloud-dark: #4a86f7;
+    --cloud-light: #a5c8ff;
+    --folder-back: #3f78e6;
+    --folder-front: #6fa0fb;
+    --warn: #ffae70;
+    --page: #33435b;
+    --fold: #52647c;
+    --pdf: #e5534b;
+    --sheet: #2f9e68;
+    --video: #9170ea;
+    --text: #6fa0fb;
+    --other: #a8b6ca;
+    --tint-0: #223a6b;
+    --ink-0: #cfdeff;
+    --tint-1: #40306b;
+    --ink-1: #e2d5ff;
+    --tint-2: #5a3018;
+    --ink-2: #ffd9c2;
+    --tint-3: #1c4a35;
+    --ink-3: #c4f0d9;
+    --tint-4: #5a2340;
+    --ink-4: #ffd2e5;
+  }
+}

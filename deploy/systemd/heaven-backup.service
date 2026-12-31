@@ -1,0 +1,20 @@
+[Unit]
+Description=Heaven, one backup of the database and all files
+RequiresMountsFor=@DATA_DIR@ @BACKUP_DIR@
+
+[Service]
+Type=oneshot
+User=heaven
+Group=heaven
+WorkingDirectory=/opt/heaven
+Environment=HEAVEN_ENV=/etc/heaven/heaven.env PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/heaven/.venv/bin/python manage.py backup @BACKUP_DIR@ --keep 30
+Nice=10
+IOSchedulingClass=idle
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+CapabilityBoundingSet=
+ReadWritePaths=@DATA_DIR@ @BACKUP_DIR@

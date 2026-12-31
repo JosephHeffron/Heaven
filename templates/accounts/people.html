@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load look %}
+{% block title %}People | {{ project.NAME }}{% endblock %}
+{% block main %}
+  <h1>People</h1>
+  {% include "accounts/_link.html" with title="Pass this link on to let them join, within 7 days." %}
+  <section aria-labelledby="invite">
+    <h2 id="invite">Add somebody</h2>
+    <form method="post" class="form form--row">
+      {% csrf_token %}
+      {% include "_fields.html" %}
+      <button class="button">Make an invitation link</button>
+    </form>
+  </section>
+  {% if invites %}
+    <section aria-labelledby="waiting">
+      <h2 id="waiting">Invited, not joined yet</h2>
+      <ul role="list" class="rows">
+        {% for invite in invites %}
+          <li>
+            <span>{{ invite.email }}, {{ invite.role_name }}{% if invite.expired %} (too old now){% endif %}</span>
+            <form method="post" action="{% url 'accounts:withdraw' invite.pk %}">{% csrf_token %}<button class="link">Withdraw<span class="unseen"> invitation for {{ invite.email }}</span></button></form>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+  <section aria-labelledby="everyone">
+    <h2 id="everyone">Everyone</h2>
+    <form class="find" role="search">{% icon "search" %}<label for="q" class="unseen">Search people by name or email</label><input id="q" name="q" type="search" value="{{ search }}" placeholder="Name or email"><button class="button button--quiet">Search</button></form>
+    <ul role="list" class="rows rows--open">
+      {% for person in page %}
+        <li><a href="{% url 'accounts:person' person.pk %}">{% avatar person user %}<span><strong>{{ person.name }}</strong><br><span class="small">{{ person.role_name }}{% if not person.is_active %}, disabled{% endif %} · {{ person.email }}</span></span><span class="go">{% icon "back" %}</span></a></li>
+      {% empty %}<li><span>Nobody matches “{{ search }}”.</span><a class="button button--quiet" href="{% url 'accounts:people' %}">Clear search</a></li>{% endfor %}
+    </ul>
+    {% include "_pages.html" %}
+  </section>
+{% endblock %}

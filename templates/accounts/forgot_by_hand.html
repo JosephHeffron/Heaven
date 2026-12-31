@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% load look %}
+{% block title %}Forgot your password? | {{ project.NAME }}{% endblock %}
+{% block main %}
+  <div class="empty">
+    {% icon "lock" %}
+    <h1>Forgot your password?</h1>
+    <p>Ask an admin. They can make you a link to choose a new one.</p>
+    <a class="button button--quiet" href="{% url 'accounts:sign-in' %}">Back to sign-in</a>
+  </div>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% load look %}
+{% block title %}Nothing here | {{ project.NAME }}{% endblock %}
+{% block main %}
+  <div class="empty">
+    {% icon "search" %}
+    <h1>Nothing here</h1>
+    <p>The address may be mistyped, or the thing was moved or removed.</p>
+    <a class="button" href="{% url 'home' %}">Go to Family Drive</a>
+  </div>
+{% endblock %}
