@@ -53,10 +53,23 @@ if [ -n "$six" ]; then ip -n h-lan route add fd77:4865:6176::1 via fd00:1::20; f
 
 mkdir "$work/web"; echo Heaven >"$work/web/index.html"
 server python3 -m http.server 8000 --bind 127.0.0.1 --directory "$work/web" >/dev/null 2>&1 &
-web() { # Caddyfile
+web() { # Caddyfile, the address it listens on
   server env HOME="$work" XDG_DATA_HOME="$work" "$CADDY" run --adapter caddyfile --config "$1" >"$work/log" 2>&1 &
   caddy=$!
-  sleep 2
+  # A finished TLS handshake is enough: on the router's Caddyfile the server itself is refused after it.
+  answers "$2" || { echo "  FAILED  Caddy did not start. What it said:"; cat "$work/log"; exit 1; }
+}
+answers() { # address. Until then nobody gets in, and every "does not" below would pass for nothing.
+  local end=$((SECONDS + 30)) tls
+  while [ $SECONDS -lt $end ] && kill -0 $caddy 2>/dev/null; do
+    tls=$(server curl -sk --noproxy '*' --max-time 2 --resolve "heaven.home.arpa:443:$1" \
+      -o /dev/null -w '%{time_appconnect}' https://heaven.home.arpa/) || true
+    if [[ $tls == *[1-9]* ]] && server curl -s --noproxy '*' --max-time 2 -o /dev/null http://127.0.0.1:8000/; then
+      return 0
+    fi
+    sleep 0.2
+  done
+  return 1
 }
 reach() { # from, address, and more for curl
   local ns=$1 to=$2; shift 2
@@ -72,7 +85,7 @@ V6=[fd77:4865:6176::1]
 echo "The VPN runs on the server"
 cp deploy/caddy/vpn-on-server.Caddyfile "$work/Caddyfile"
 [ -n "$six" ] || sed -i 's/ fd77:4865:6176::1$//' "$work/Caddyfile"
-web "$work/Caddyfile"
+web "$work/Caddyfile" 10.77.0.1
 if [ "$(reach h-lan 10.77.0.1)" = Heaven ]; then echo "      (without the firewall the Wi-Fi gets in by going around, so it is needed)"; fi
 server nft -f deploy/firewall/vpn-on-server.nft
 yes "the phone on the VPN gets in, IPv4" h-phone 10.77.0.1
@@ -97,7 +110,7 @@ if [ -n "$six" ]; then ip -n h-server route add fd77:4865:6176::/64 via fd00:1::
 cp deploy/caddy/vpn-on-router.Caddyfile "$work/Caddyfile"
 [ -z "$six" ] || sed -i 's/bind 192.168.1.20/bind 192.168.1.20 fd00:1::20/' "$work/Caddyfile"
 server nft delete table inet heaven
-web "$work/Caddyfile"
+web "$work/Caddyfile" 192.168.1.20
 yes "a VPN client gets in, before the firewall" h-lan 192.168.1.20 --interface 10.77.0.11
 no "home Wi-Fi is refused by Caddy alone" h-lan 192.168.1.20 --interface 192.168.1.50
 server nft -f deploy/firewall/vpn-on-router.nft
