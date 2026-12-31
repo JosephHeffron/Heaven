@@ -1,38 +1,46 @@
-# The VPN, the firewall, the name and the certificate
+# The network: router, firewall, name and certificate
 
 Heaven is for people on your VPN only. That covers the sign-in page too, and home Wi-Fi without the VPN is outside.
 **Never forward ports 80, 443 or 8000 on the router, and never use a public tunnel for Heaven.** The VPN's own port is
 the only one that may be open.
 
-The addresses here are examples: `10.77.0.0/24` and `fd77:4865:6176::/64` for the VPN. Change them everywhere to yours.
+This page is for a VPN that runs on the router. ([The VPN runs on the server?](NETWORK_VPN_ON_SERVER.md))
 
-## 1. Which one is yours?
+## 1. On the router
 
-| Where the VPN runs                     | Follow                                                                      |
-| -------------------------------------- | --------------------------------------------------------------------------- |
-| On the router (UniFi, OPNsense, …)     | **B**. Keep it as it is.                                                    |
-| On the server, WireGuard as `wg0`      | **A**. If the interface has another name, change `wg0` in the firewall file and in `caddy-heaven.conf`. |
-| Nowhere yet                            | Set up WireGuard on the server with [deploy/vpn](../deploy/vpn), then **A**. |
+Write these down first. The examples are what the files in `deploy/` hold now, and you change them to yours in step 2.
 
-For a new VPN: `sudo apt install wireguard dnsmasq qrencode`, make a pair of keys for the server and for each device,
-fill in [server-wg0.conf.example](../deploy/vpn/server-wg0.conf.example) as `/etc/wireguard/wg0.conf` and
-[device.conf.example](../deploy/vpn/device.conf.example) for each device, then
-`sudo systemctl enable --now wg-quick@wg0`. On the router pass UDP 51820 to the server. Every device gets its own keys, so
-that a lost phone can be shut out by removing its `[Peer]`. If phones cannot connect while at home, the router does not
-support reaching itself from inside ("NAT loopback").
+| What                                   | Example                  | Where to find it                              |
+| -------------------------------------- | ------------------------ | --------------------------------------------- |
+| The server's address at home           | `192.168.1.20`           | `ip -4 addr` on the server                    |
+| Addresses the router gives VPN clients | `10.77.0.0/24`           | The router's VPN page                         |
+| The same for IPv6, if the VPN has it   | `fd77:4865:6176::/64`    | The router's VPN page                         |
+| The name for Heaven                    | `heaven.home.arpa`       | Yours to choose; `home.arpa` is for homes     |
 
-## 2. Firewall and Caddy
+Then, on the router:
 
-Do the firewall first. Choose the pair of files for your case and look through both before you copy them.
+1. Give the server a fixed address ("DHCP reservation").
+2. Let VPN clients reach the server's address on TCP port 443. Many routers allow that already.
+3. **Turn off NAT ("masquerade") from the VPN to the home network,** if it is on. Otherwise every VPN client looks like the
+   router itself, and the server cannot tell it from the Wi-Fi. Step 3 shows how to check.
+4. Add the name to the router's local DNS, with the server's address, and let VPN clients use the router for DNS.
+5. Look at port forwards and UPnP. Nothing may lead to the server.
+
+In each device's VPN settings, the server has to be reached through the tunnel **at home too**. For WireGuard, put the
+server's own address in `AllowedIPs`, such as `192.168.1.20/32`. With only the whole home network there
+(`192.168.1.0/24`), a phone on the Wi-Fi may go straight to the server, and is refused.
+
+## 2. On the server: firewall and Caddy
+
+The firewall comes first. Look through both files before you copy them.
 
 ```sh
 cd /opt/heaven/deploy
-kind=vpn-on-server                       # A.   For B: kind=vpn-on-router
-sudo cp firewall/$kind.nft /etc/heaven/firewall.nft
+sudo cp firewall/vpn-on-router.nft /etc/heaven/firewall.nft
 sudo cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.before
-sudo cp caddy/$kind.Caddyfile /etc/caddy/Caddyfile
-sudoedit /etc/heaven/firewall.nft        # addresses, or the interface
-sudoedit /etc/caddy/Caddyfile            # name and addresses
+sudo cp caddy/vpn-on-router.Caddyfile /etc/caddy/Caddyfile
+sudoedit /etc/heaven/firewall.nft        # the VPN's addresses, IPv4 and IPv6
+sudoedit /etc/caddy/Caddyfile            # the name, the server's address, the VPN's addresses
 
 sudo cp systemd/heaven-firewall.service /etc/systemd/system/
 sudo mkdir -p /etc/systemd/system/caddy.service.d
@@ -42,28 +50,29 @@ sudo nft -c -f /etc/heaven/firewall.nft && sudo systemctl enable --now heaven-fi
 sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl enable caddy && sudo systemctl restart caddy
 ```
 
+If your VPN has no IPv6, take out the `ip6 saddr` line and the IPv6 range in the Caddyfile. Everything over IPv6 is then
+refused, which is right.
+
 The firewall file only speaks of ports 80, 443 and 8000, for IPv4 and IPv6. It stands beside ufw or whatever you have, and
-cannot lock you out of SSH. If ufw is on, also let the VPN in: `sudo ufw allow in on wg0 to any port 443 proto tcp`
-(for B: `sudo ufw allow from 10.77.0.0/24 to any port 443 proto tcp`). If this server has other websites, they are behind
-the same ports, so the firewall makes them VPN-only as well. Talk that over before you turn it on.
+cannot lock you out of SSH. If ufw is on, also let the VPN in:
+`sudo ufw allow from 10.77.0.0/24 to any port 443 proto tcp`. If this server has other websites, they are behind the same
+ports, so the firewall makes them VPN-only as well. Decide about that before you turn it on.
 
-**A.** Caddy listens on the VPN address only. The firewall is still needed: Linux answers for that address on every network
-card, so somebody on the Wi-Fi could go around. `tools/network-test.sh` shows that.
+## 3. Does the server see the VPN's addresses?
 
-**B.** The router must pass VPN clients on with their own addresses. If it hides them behind its own (NAT, "masquerade"),
-the server cannot tell them from the Wi-Fi; turn that off for the VPN. Allow VPN clients to reach the server's port 443 in
-the router's rules. If the server has an IPv6 address on the home network and your VPN carries IPv6, add it after `bind`.
+Run this on the server and open Heaven on a phone that is on cellular with the VPN on:
 
-## 3. The name
+```sh
+sudo apt install tcpdump
+sudo tcpdump -c 5 -ni any 'tcp dst port 443'
+```
 
-Every device on the VPN has to find `heaven.home.arpa` (names under `home.arpa` are set aside for home networks).
+- The first address on each line is one of the VPN's, such as `10.77.0.11`: good.
+- It is the router's, such as `192.168.1.1`: NAT is still on for the VPN. Turn it off. Do **not** allow the router's
+  address in the firewall instead: other devices can come in under it.
+- Nothing shows: the router is not letting the VPN through, or the phone did not find the name.
 
-- **A:** copy [dnsmasq-heaven.conf](../deploy/vpn/dnsmasq-heaven.conf) to `/etc/dnsmasq.d/heaven.conf` and
-  `sudo systemctl restart dnsmasq`. Devices use it through the `DNS =` line in their VPN settings. If ufw is on:
-  `sudo ufw allow in on wg0 to any port 53`.
-- **B:** add the name in the router's local DNS with the server's home address, and let VPN clients use the router for DNS.
-
-A phone with "Private DNS" set to a fixed provider ignores this. Set it to Automatic.
+A phone with "Private DNS" set to a fixed provider does not find the name. Set it to Automatic.
 
 ## 4. The certificate
 

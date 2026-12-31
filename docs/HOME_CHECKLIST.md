@@ -4,7 +4,7 @@ These need your real network and phones, so nobody has done them yet. Do them be
 down the date. Anything that does not match: `sudo systemctl stop caddy`, then look again at [NETWORK.md](NETWORK.md).
 
 You need an iPhone, an Android phone, a laptop, and two test accounts, Alice and Bob, neither of them an admin.
-**HOME** below is the server's address on the home network, **VPN** its address on the VPN, **PUBLIC** your address on the
+**HOME** below is the server's address on the home network, **PUBLIC** your address on the
 internet (`curl -4 https://ifconfig.me`; `-6` for IPv6).
 
 ## A. Nobody gets in without the VPN
@@ -15,9 +15,9 @@ internet (`curl -4 https://ifconfig.me`; `-6` for IPv6).
 | 2   | Phone, cellular, VPN off                 | Open `https://PUBLIC` and `http://PUBLIC`                                                  | Does not open, or the router's own page |
 | 3   | Phone, **home Wi-Fi, VPN off**           | Open `https://heaven.home.arpa` and `https://HOME`                                         | Does not open                        |
 | 4   | Laptop, home Wi-Fi, VPN off              | `for p in 80 443 8000; do nc -vz -w3 HOME $p; done` The same for the server's IPv6 address, from `ip -6 addr` there | Each one times out                   |
-| 5   | The same, VPN on the server only         | `sudo ip route add VPN via HOME; curl -vk -m5 --resolve heaven.home.arpa:443:VPN https://heaven.home.arpa/; sudo ip route del VPN via HOME` (Mac: `sudo route -n add VPN HOME`, later `delete`) | Times out                            |
+| 5   | Phone, cellular, VPN on, then the server | `sudo tcpdump -c 5 -ni any 'tcp dst port 443'` while the phone opens Heaven               | The VPN's addresses, not the router's |
 | 6   | A network that is not yours              | `nmap -Pn -p 80,443,8000 PUBLIC`, and `-6` with the server's public IPv6 address, if it has one | `filtered` or `closed`               |
-| 7   | The router                               | Look at port forwards, UPnP and IPv6 firewall rules                                        | Only the VPN's port                  |
+| 7   | The router                               | Look at port forwards, UPnP and IPv6 firewall rules, and NAT for the VPN                                        | Only the VPN's port is open. No NAT from the VPN to home                  |
 
 ## B. It works with the VPN
 
@@ -26,7 +26,7 @@ internet (`curl -4 https://ifconfig.me`; `-6` for IPv6).
 | 8   | iPhone, cellular, VPN on                   | Open `https://heaven.home.arpa` in Safari  | Sign-in page, a lock, no warning          |
 | 9   | Android, cellular, VPN on                  | The same in Chrome                         | The same                                  |
 | 10  | Both, home Wi-Fi, VPN on                   | The same                                   | The same                                  |
-| 11  | Server                                     | `sudo ss -ltnp \| grep -E ':(80\|443\|8000) '` | 8000 on 127.0.0.1 only. 80 and 443 on the VPN address (server) or HOME (router) |
+| 11  | Server                                     | `sudo ss -ltnp \| grep -E ':(80\|443\|8000) '` | 8000 on 127.0.0.1 only. 443 and 80 on HOME |
 
 ## C. Alice and Bob
 

@@ -1,4 +1,4 @@
-# /etc/wireguard/wg0.conf on the server. Only if you have no VPN yet. Heaven does not read this.
+# /etc/wireguard/wg0.conf on the server. Only if the VPN is to run on the server and not the router. Heaven does not read this.
 # Keys: `wg genkey | tee private.key | wg pubkey > public.key`, one pair for every device.
 # Never commit a filled-in copy.
 [Interface]

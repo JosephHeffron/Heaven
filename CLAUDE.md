@@ -16,7 +16,7 @@ server-rendered pages, no JavaScript framework.
 - `drive/`: the files. `actions.py` changes things, `storage.py` is the disk, `views.py` checks who asks, `models.py` says who sees what.
 - `static/upload.js`: uploading in pieces. `static/theme.css`: colors, type, spacing. `static/app.css`: shared pieces. `static/project.css`: this app's own.
 - `core/`: access, limits, history, forms. `accounts/`: people and sign-in. `config/project.py`: name, menu, roles.
-- `deploy/`, `README.md`, `docs/NETWORK.md`: the server. Never deploy, or touch a live server or network, unless asked.
+- `deploy/`, `README.md`, `docs/NETWORK.md`: the server. The VPN runs on the router. Never deploy, or touch a live server or network, unless asked.
 
 ## Promises to the family
 
