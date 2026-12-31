@@ -10,7 +10,7 @@ from drive.tests.base import DriveTest
 class SharedTests(DriveTest):
     def test_signing_in_opens_family_drive(self):
         self.as_(self.bob)
-        self.assertContains(self.client.get("/"), "Shared with everyone in the family")
+        self.assertContains(self.client.get("/"), "Shared with your family")
 
     def test_everybody_sees_and_downloads(self):
         item = self.put("tree.jpg", b"bytes")
@@ -48,6 +48,48 @@ class SharedTests(DriveTest):
             self.assertEqual(self.shared_names(), [item.name])
             self.assertEqual(b"".join(self.got(item).streaming_content), b"hello")
             Item.objects.all().delete()
+
+    def test_undo_is_offered_once_and_only_to_who_may_put_it_back(self):
+        folder = actions.new_folder(None, None, "Lake", self.alice)
+        item = self.put("boat.txt", folder=folder)
+        here = f"/family/{folder.pk}/?sort=-date"
+        self.as_(self.alice)
+        answer = self.client.post(f"/files/{item.pk}/trash/", {"next": here})
+        self.assertRedirects(answer, here, fetch_redirect_response=False)
+        self.as_(self.bob)
+        self.assertNotContains(self.client.get(here), "Undo")
+        self.as_(self.alice)
+        self.client.post(f"/files/{item.pk}/trash/", {"next": here})
+        item = self.put("boat two.txt", folder=folder)
+        self.client.post(f"/files/{item.pk}/trash/", {"next": here})
+        self.assertContains(self.client.get(here), "Undo")
+        self.assertNotContains(self.client.get(here), "Undo")
+        answer = self.client.post(f"/files/{item.pk}/restore/", {"next": here})
+        self.assertRedirects(answer, here, fetch_redirect_response=False)
+        self.assertEqual(self.shared_names(), ["boat two.txt"])
+
+    def test_going_back_never_leaves_our_lists(self):
+        self.as_(self.alice)
+        for bad in ("https://example.com/family/", "//example.com/family/", "/account/", "x"):
+            item = self.put("a.txt")
+            answer = self.client.post(f"/files/{item.pk}/trash/", {"next": bad})
+            self.assertRedirects(answer, "/family/", fetch_redirect_response=False)
+            page = self.client.get("/folders/new/family/", {"next": bad})
+            self.assertContains(page, 'href="/family/" data-returns')
+
+    def test_the_menu_shows_where_you_are_in_folders_too(self):
+        shared = actions.new_folder(None, None, "Lake", self.alice)
+        own = actions.new_folder(self.alice, None, "Taxes", self.alice)
+        self.as_(self.alice)
+        for address, label, who in (
+            ("/", "Family Drive", "Shared with your family"),
+            (f"/family/{shared.pk}/", "Family Drive", "Shared with your family"),
+            (f"/mine/{own.pk}/", "My Files", "Private to you"),
+        ):
+            page = self.client.get(address)
+            now = [one["label"] for one in page.context["menu"] if one["current"]]
+            self.assertEqual(now, [label])
+            self.assertContains(page, who)
 
     def test_folders(self):
         self.as_(self.bob)
@@ -106,7 +148,7 @@ class PrivateTests(DriveTest):
         item = self.private("hidden.txt")
         self.as_(self.alice)
         self.assertContains(self.client.get("/mine/?q=HIDDEN"), "hidden.txt")
-        self.assertContains(self.client.get("/mine/"), "Only you can see")
+        self.assertContains(self.client.get("/mine/"), "Private to you")
         self.assertEqual(self.got(item).status_code, 200)
 
     def test_sharing_says_who_will_see_it_and_keeps_the_private_one(self):
@@ -114,7 +156,7 @@ class PrivateTests(DriveTest):
         self.put("recipe.txt", b"another", by=self.bob)
         self.as_(self.alice)
         path = f"/files/{item.pk}/share/"
-        self.assertContains(self.client.get(path), "Everyone in the family will be able to see")
+        self.assertContains(self.client.get(path), "Everyone in your family will be able to see")
         self.assertEqual(self.shared_names(), ["recipe.txt"])
         taken = self.client.post(path, {"folder": "", "name": "recipe.txt"})
         self.assertContains(taken, 'value="recipe (2).txt"', status_code=422)

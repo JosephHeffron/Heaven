@@ -1,13 +1,17 @@
 {% extends "base.html" %}
 {% block title %}Sign in | {{ project.NAME }}{% endblock %}
 {% block main %}
-  <div class="narrow">
-    <h1>Sign in</h1>
-    <form method="post" class="form">
+  <div class="card">
+    <div>
+      <h1>Sign in</h1>
+      <p class="muted">{{ project.TAGLINE }}</p>
+    </div>
+    <form method="post" class="form form--wide">
       {% csrf_token %}
       <input type="hidden" name="next" value="{{ next }}">
       {% include "_fields.html" %}
-      <div class="actions"><button class="button">Sign in</button><a href="{% url 'accounts:forgot' %}">Forgot your password?</a></div>
+      <button class="button">Sign in</button>
     </form>
+    <a class="back" href="{% url 'accounts:forgot' %}">Forgot your password?</a>
   </div>
 {% endblock %}

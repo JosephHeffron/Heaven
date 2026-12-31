@@ -5,6 +5,8 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse, UnreadablePostError
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
@@ -17,7 +19,8 @@ from drive.models import Folder, Item, Upload, place_url
 from drive.names import key
 
 AREAS = {"family": "Family Drive", "mine": "My Files"}
-SORTS = {"name": "key", "size": "size", "by": "by__name", "date": "made_at"}
+SORTS = {"name": "key", "by": "by__name", "date": "made_at", "size": "size"}
+LABELS = {"name": "Name", "by": "Added by", "date": "Date added", "size": "Size"}
 
 
 # Finding things. Each of these gives a 404 for what this person may not see.
@@ -59,6 +62,13 @@ def _paths(owner):
     return {pk: path(folder) for pk, folder in rows.items()}
 
 
+def _back(request, default):
+    """The list somebody came from, with its sorting and page. Only ever one of our own lists."""
+    given = request.POST.get("next") or request.GET.get("next") or ""
+    here = url_has_allowed_host_and_scheme(given, {request.get_host()}, request.is_secure())
+    return given if here and given.startswith(("/family/", "/mine/")) else default
+
+
 def _words(folders):
     return " / ".join(folder.name for folder in folders)
 
@@ -97,7 +107,10 @@ def browse(request, area, pk=None):
     for item in rows:
         item.mine = item.may_change(request.user)
         item.where = _words(paths[item.folder_id]) if item.folder_id else AREAS[area]
-    folders = list(folders.select_related("by")[:500]) if page.number == 1 else []
+    # A folder has no size of its own, so then they stay in order of their names.
+    folder_order = [f"{'-' if down else ''}{SORTS[by]}", "key"] if by != "size" else ["key"]
+    on_top = folders.select_related("by").order_by(*folder_order)[:500]
+    folders = list(on_top) if page.number == 1 else []
     for one in folders:
         one.can_rename, one.can_remove = one.may_rename(request.user), one.may_remove(request.user)
         one.where = _words(paths[one.pk][:-1]) or AREAS[area]
@@ -107,12 +120,7 @@ def browse(request, area, pk=None):
             "sort": f"-{name}" if name == by and not down else name,
             "now": ("descending" if down else "ascending") if name == by else "none",
         }
-        for name, label in [
-            ("name", "Name"),
-            ("size", "Size"),
-            ("by", "Uploaded by"),
-            ("date", "Date"),
-        ]
+        for name, label in LABELS.items()
     ]
     path = paths[folder.pk] if folder else []
     context = {
@@ -122,6 +130,10 @@ def browse(request, area, pk=None):
         "path": path,
         "where": " / ".join([AREAS[area], *(f.name for f in path)]),
         "folders": folders,
+        "undo": _just_trashed(request),
+        "above": place_url(owner and owner.pk, folder.parent) if folder else None,
+        "sorted_by": LABELS[by],
+        "down": down,
         "items": rows,
         "page": page,
         "columns": columns,
@@ -129,9 +141,15 @@ def browse(request, area, pk=None):
         "sort": sort,
         "here": place_url(owner and owner.pk, folder),
         "chunk": settings.CHUNK_BYTES,
-        "trash_days": settings.TRASH_DAYS,
     }
     return render(request, "drive/browse.html", context)
+
+
+def _just_trashed(request):
+    """For the Undo button, on the first page after moving something to Trash."""
+    pk = request.session.pop("undo", None)
+    trashed = Item.objects.exclude(trashed_at=None).changeable_by(request.user)
+    return trashed.filter(pk=pk).first() if pk else None
 
 
 @access(MEMBER)
@@ -240,7 +258,7 @@ def _named(request, *, form, done, **page):
 @never_cache
 def rename(request, pk):
     item = _my_item(request, pk)
-    here = place_url(item.owner_id, item.folder)
+    here = _back(request, place_url(item.owner_id, item.folder))
     return _named(
         request,
         form=NameForm(request.POST or None, initial={"name": item.name}),
@@ -256,8 +274,8 @@ def rename(request, pk):
 def trash_file(request, pk):
     item = _my_item(request, pk)
     actions.trash(item, request.user)
-    messages.success(request, f"“{item.name}” is in Trash. You can put it back from there.")
-    return redirect(place_url(item.owner_id, item.folder))
+    request.session["undo"] = str(item.pk)
+    return redirect(_back(request, place_url(item.owner_id, item.folder)))
 
 
 @access(MEMBER)
@@ -273,7 +291,7 @@ def restore(request, pk):
     if item.name != was:
         text += f" There is another file with that name now, so this one is called “{item.name}”."
     messages.success(request, text)
-    return redirect("drive:trash")
+    return redirect(_back(request, reverse("drive:trash")))
 
 
 @access(MEMBER)
@@ -292,16 +310,16 @@ def share(request, pk):
         folder = paths[int(chosen)][-1] if chosen else None
         copy = actions.share(item, folder, form.cleaned_data["name"], request.user)
         messages.success(
-            request, f"“{copy.name}” is in Family Drive now. Everyone in the family can see it."
+            request, f"“{copy.name}” is in Family Drive now. Everyone in your family can see it."
         )
 
-    here = place_url(item.owner_id, item.folder)
+    here = _back(request, place_url(item.owner_id, item.folder))
     return _named(
         request,
         form=ShareForm(request.POST or None, initial={"name": item.name}, folders=folders),
         done=done,
         title="Copy to Family Drive?",
-        intro="Everyone in the family will be able to see and download this copy. "
+        intro="Everyone in your family will be able to see and download this copy. "
         "The one in My Files stays private.",
         button="Yes, share with everyone",
         then=here,
@@ -316,9 +334,9 @@ def share(request, pk):
 @never_cache
 def new_folder(request, area, pk=None):
     owner, parent = _folder(request, area, pk)
-    here = place_url(owner and owner.pk, parent)
+    here = _back(request, place_url(owner and owner.pk, parent))
     where = " / ".join([AREAS[area], *([parent.name] if parent else [])])
-    who = "Everyone in the family" if owner is None else "Only you"
+    who = "Everyone in your family" if owner is None else "Only you"
     return _named(
         request,
         form=NameForm(request.POST or None),
@@ -344,7 +362,7 @@ def _my_folder(request, pk, may):
 @never_cache
 def rename_folder(request, pk):
     folder = _my_folder(request, pk, Folder.may_rename)
-    here = place_url(folder.owner_id, folder.parent)
+    here = _back(request, place_url(folder.owner_id, folder.parent))
     return _named(
         request,
         form=NameForm(request.POST or None, initial={"name": folder.name}),
@@ -359,7 +377,7 @@ def rename_folder(request, pk):
 @never_cache
 def remove_folder(request, pk):
     folder = _my_folder(request, pk, Folder.may_remove)
-    here = place_url(folder.owner_id, folder.parent)
+    here = _back(request, place_url(folder.owner_id, folder.parent))
 
     def done():
         try:

@@ -1,0 +1,28 @@
+{% load look %}<tr role="row">
+  <td role="cell" class="files__name">
+    {% file_icon item.ending %}{% if item.has_preview %}<img class="thumb" src="{% url 'drive:preview' item.pk %}" alt="" loading="lazy" width="44" height="44">{% endif %}
+    <span class="files__text">
+      <a class="files__open" href="{% url 'drive:download' item.pk %}" download title="{{ item.name }}" aria-label="{{ item.name }}"><span class="files__stem">{{ item|stem }}</span><span class="files__ending">{{ item.dot_ending }}</span></a>
+      {% if search %}<span class="files__where">In {{ item.where }}</span>{% endif %}
+      <span class="files__meta">{% if item.by_id == user.pk %}You{% else %}{{ item.by.name }}{% endif %} · {{ item.size|filesizeformat }}</span>
+    </span>
+  </td>
+  <td role="cell" class="files__by"><span class="by">{% avatar item.by user %}{% if item.by_id == user.pk %}You{% else %}{{ item.by.name }}{% endif %}</span></td>
+  <td role="cell" class="files__date">{{ item.made_at|date:"M j, Y" }}</td>
+  <td role="cell" class="files__size">{{ item.size|filesizeformat }}</td>
+  <td role="cell" class="files__do">
+    <a class="tap" href="{% url 'drive:download' item.pk %}" download>{% icon "download" %}<span class="unseen">Download {{ item.name }}</span></a>
+    <details class="menu">
+      <summary>{% icon "more" %}<span class="unseen">More for {{ item.name }}</span></summary>
+      <div class="menu__box">
+        <p class="menu__about"><strong>{{ item.name }}</strong><br>{{ item.size|filesizeformat }}, added by {% if item.by_id == user.pk %}you{% else %}{{ item.by.name }}{% endif %}, {{ item.made_at|date:"M j, Y" }}</p>
+        <a href="{% url 'drive:download' item.pk %}" download>{% icon "download" %}Download</a>
+        {% if item.mine %}
+          {% if area == "mine" %}<a href="{% url 'drive:share' item.pk %}?next={{ request.get_full_path|urlencode:'' }}">{% icon "people" %}Copy to Family Drive</a>{% endif %}
+          <a href="{% url 'drive:rename' item.pk %}?next={{ request.get_full_path|urlencode:'' }}">{% icon "edit" %}Rename</a>
+          <form method="post" action="{% url 'drive:trash-file' item.pk %}" data-returns>{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button>{% icon "trash" %}Move to Trash</button></form>
+        {% endif %}
+      </div>
+    </details>
+  </td>
+</tr>

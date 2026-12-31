@@ -103,6 +103,30 @@ class ListTests(DriveTest):
     def names_in(self, address):
         return [item.name for item in self.client.get(address).context["items"]]
 
+    def test_folders_come_first_and_follow_the_order(self):
+        actions.new_folder(None, None, "B", self.alice)
+        actions.new_folder(None, None, "A", self.bob)
+        self.put("0.txt")
+        self.as_(self.bob)
+        for sort, wanted in (("", "AB"), ("-name", "BA"), ("by", "BA"), ("-size", "AB")):
+            page = self.client.get("/family/", {"sort": sort})
+            self.assertEqual("".join(one.name for one in page.context["folders"]), wanted, sort)
+
+    def test_a_long_name_keeps_its_ending_and_download_is_one_press(self):
+        item = self.put("x" * 180 + ".pdf")
+        self.put("no ending")
+        self.as_(self.bob)
+        page = self.client.get("/family/")
+        self.assertContains(page, '<span class="files__ending">.pdf</span>')
+        self.assertContains(page, f"Download {item.name}</span></a>")
+        self.assertNotContains(page, "Move to Trash")
+
+    def test_no_match_offers_to_clear_the_search(self):
+        self.as_(self.bob)
+        page = self.client.get("/family/?q=zebra")
+        self.assertContains(page, "Clear search", count=1)
+        self.assertNotContains(page, "data-pick")
+
     def test_sorting(self):
         self.put("b.txt", b"1", by=self.bob)
         self.put("A.txt", b"333")
@@ -126,8 +150,8 @@ class ListTests(DriveTest):
         self.put("Oma's TREE.jpg", folder=inner)
         self.as_(self.bob)
         page = self.client.get("/family/?q=tree")
-        self.assertContains(page, "in Christmas / Tree 2026")
-        self.assertContains(page, "Folder: </span>Tree 2026")
+        self.assertContains(page, "In Christmas / Tree 2026")
+        self.assertContains(page, 'Folder </span><span class="files__stem">Tree 2026')
         self.assertEqual(self.names_in("/family/?q=100%25"), [])
 
     def test_a_long_list_does_not_ask_the_database_for_each_row(self):

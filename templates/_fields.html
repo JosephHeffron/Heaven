@@ -1,6 +1,6 @@
-{% if form.errors %}
+{% load look %}{% if form.errors %}
   <div class="notice notice--error" role="alert">
-    {% if form.non_field_errors %}{{ form.non_field_errors }}{% else %}<p>Please check the marked fields. Nothing was saved.</p>{% endif %}
+    {% icon "alert" %}<div>{% if form.non_field_errors %}{{ form.non_field_errors }}{% else %}<p>Please check the marked fields. Nothing was saved.</p>{% endif %}</div>
   </div>
 {% endif %}
 {% for field in form.hidden_fields %}{{ field }}{% endfor %}

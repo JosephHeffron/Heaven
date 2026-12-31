@@ -1,0 +1,41 @@
+{% load look %}<noscript><p class="notice notice--error">{% icon "alert" %}<span>Uploading needs JavaScript, which is turned off in this browser. Downloading works without it.</span></p></noscript>
+<input id="files" type="file" multiple hidden aria-label="Files to upload">
+
+{# 1. Before anything is sent: where it goes, and who will see it. #}
+<dialog id="ask" class="dialog" aria-labelledby="ask-title">
+  <h2 id="ask-title" tabindex="-1"></h2>
+  <dl class="going">
+    <dt>To</dt><dd>{{ where }}</dd>
+    <dt>Who can see it</dt><dd class="who">{% if area == "family" %}{% icon "people" %}Everyone in your family{% else %}{% icon "lock" %}Only you{% endif %}</dd>
+  </dl>
+  <ul role="list" class="picked" id="ask-list" tabindex="0" aria-label="Chosen files"></ul>
+  <div class="actions actions--end">
+    <button class="button button--quiet" id="ask-cancel" type="button">Cancel</button>
+    <button class="button" id="ask-start" type="button">Start upload</button>
+  </div>
+</dialog>
+
+{# 2. While it is sent, and after. #}
+<section id="upload" class="sending" hidden aria-label="Uploads" data-url="{% url 'drive:uploads' %}" data-area="{{ area }}" data-folder="{{ folder.pk|default:''|stringformat:'s' }}" data-chunk="{{ chunk|stringformat:'d' }}">
+  {% csrf_token %}
+  <p id="upload-says" class="unseen" role="status"></p>
+  <div class="sending__head">
+    <button id="upload-fold" type="button" aria-expanded="true" aria-controls="upload-body">
+      <svg class="ring" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9.5"/><circle id="upload-ring" cx="12" cy="12" r="9.5" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 12 12)"/></svg>
+      <span id="upload-count"></span>{% icon "open" %}
+    </button>
+    <button id="upload-close" class="tap" type="button" hidden>{% icon "close" %}<span class="unseen">Close uploads</span></button>
+  </div>
+  <div id="upload-body">
+    <p class="sending__all"><button id="upload-both" class="button button--quiet" type="button" hidden>Keep both for all</button><button id="upload-stop" class="button button--quiet" type="button" hidden>Cancel all</button></p>
+    <ul role="list" id="upload-list"></ul>
+  </div>
+</section>
+<template id="upload-row">
+  <li>
+    <span class="sending__mark sending__mark--alert">{% icon "alert" %}</span><span class="sending__mark sending__mark--check">{% icon "check" %}</span><span class="sending__mark sending__mark--wait">{% icon "upload" %}</span>
+    <span class="sending__text"><strong></strong><span class="sending__words"></span><progress max="1" value="0"></progress></span>
+    <span class="sending__do"><button type="button" data-do="both">Keep both</button><button type="button" data-do="retry">Retry</button><button type="button" data-do="cancel">Cancel</button></span>
+  </li>
+</template>
+<p id="drop" class="drop" aria-hidden="true" hidden>{% icon "upload" %}Drop to add to {{ folder.name|default:area_name }}</p>

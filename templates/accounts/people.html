@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load look %}
 {% block title %}People | {{ project.NAME }}{% endblock %}
 {% block main %}
   <h1>People</h1>
@@ -26,11 +27,11 @@
   {% endif %}
   <section aria-labelledby="everyone">
     <h2 id="everyone">Everyone</h2>
-    <form class="search" role="search"><label for="q">Name or email</label><input id="q" name="q" type="search" value="{{ search }}"><button class="button button--quiet">Find</button></form>
-    <ul role="list" class="rows">
+    <form class="find" role="search">{% icon "search" %}<label for="q" class="unseen">Search people by name or email</label><input id="q" name="q" type="search" value="{{ search }}" placeholder="Name or email"><button class="button button--quiet">Search</button></form>
+    <ul role="list" class="rows rows--open">
       {% for person in page %}
-        <li><a href="{% url 'accounts:person' person.pk %}">{{ person.name }}</a><span>{{ person.email }}</span><span>{{ person.role_name }}{% if not person.is_active %}, disabled{% endif %}</span></li>
-      {% empty %}<li>Nobody matches.</li>{% endfor %}
+        <li><a href="{% url 'accounts:person' person.pk %}">{% avatar person user %}<span><strong>{{ person.name }}</strong><br><span class="small">{{ person.role_name }}{% if not person.is_active %}, disabled{% endif %} · {{ person.email }}</span></span><span class="go">{% icon "back" %}</span></a></li>
+      {% empty %}<li><span>Nobody matches “{{ search }}”.</span><a class="button button--quiet" href="{% url 'accounts:people' %}">Clear search</a></li>{% endfor %}
     </ul>
     {% include "_pages.html" %}
   </section>

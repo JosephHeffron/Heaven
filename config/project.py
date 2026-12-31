@@ -18,9 +18,9 @@ TWO_STEP = ADMIN
 # An admin can do everything a member can, but never sees anybody's private files.
 ROLES = {MEMBER: "Family member", ADMIN: "Admin"}
 
-# (label, page name, the least role that sees it; None shows it to everybody)
+# (label, page name, the least role that sees it, icon from core/templatetags/look.py)
 NAV = [
-    ("Family Drive", "drive:family", MEMBER),
-    ("My Files", "drive:mine", MEMBER),
-    ("Trash", "drive:trash", MEMBER),
+    ("Family Drive", "drive:family", MEMBER, "people"),
+    ("My Files", "drive:mine", MEMBER, "lock"),
+    ("Trash", "drive:trash", MEMBER, "trash"),
 ]

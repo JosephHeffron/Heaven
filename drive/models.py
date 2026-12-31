@@ -127,6 +127,12 @@ class Item(models.Model):
         return self.name.rpartition(".")[2].lower() if "." in self.name else ""
 
     @property
+    def dot_ending(self):
+        """`.pdf`, as it was written. Empty for a name that has none, or one too long to be one."""
+        stem, dot, ending = self.name.rpartition(".")
+        return dot + ending if stem and ending and len(ending) <= 8 else ""
+
+    @property
     def has_preview(self):
         return self.ending in PREVIEWS and not self.no_preview
 

@@ -1,10 +1,13 @@
 {% extends "base.html" %}
+{% load look %}
 {% block title %}{{ person.name }} | {{ project.NAME }}{% endblock %}
 {% block main %}
   <div class="narrow">
-    <p><a href="{% url 'accounts:people' %}">People</a></p>
-    <h1>{{ person.name }}</h1>
-    <p>{{ person.email }}. Joined {{ person.joined|date:"M j, Y" }}.</p>
+    <div>
+      <a class="back" href="{% url 'accounts:people' %}">{% icon "back" %}<span class="unseen">Back to </span>People</a>
+      <h1>{{ person.name }}</h1>
+      <p class="muted">{{ person.email }}. Joined {{ person.joined|date:"M j, Y" }}.{% if not person.is_active %} This account is disabled.{% endif %}</p>
+    </div>
     {% include "accounts/_link.html" with title="Pass this link on to let them choose a new password, within a day." %}
     <form method="post" class="form">
       {% csrf_token %}
@@ -19,7 +22,7 @@
         <button class="button button--quiet" name="action" value="reset">Make a password link</button>
         <button class="button button--danger" name="action" value="stop">Disable account</button>
       {% else %}
-        <button class="button" name="action" value="allow">Enable account</button>
+        <button class="button button--quiet" name="action" value="allow">Enable account</button>
       {% endif %}
     </form>
   </div>

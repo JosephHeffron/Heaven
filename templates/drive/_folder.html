@@ -1,0 +1,24 @@
+{% load look %}<tr role="row">
+  <td role="cell" class="files__name">
+    <svg class="folder" viewBox="0 0 34 28" aria-hidden="true" focusable="false"><path class="folder__back" d="M3 0h8l3.5 4H31a3 3 0 0 1 3 3v15H0V3a3 3 0 0 1 3-3z"/><path class="folder__front" d="M0 9h34v16a3 3 0 0 1-3 3H3a3 3 0 0 1-3-3z"/></svg>
+    <span class="files__text">
+      <a class="files__open" href="{{ one.get_absolute_url }}" title="{{ one.name }}"><span class="unseen">Folder </span><span class="files__stem">{{ one.name }}</span></a>
+      {% if search %}<span class="files__where">In {{ one.where }}</span>{% endif %}
+      <span class="files__meta">{% if one.by_id == user.pk %}You{% else %}{{ one.by.name }}{% endif %} · {{ one.made_at|date:"M j, Y" }}</span>
+    </span>
+  </td>
+  <td role="cell" class="files__by"><span class="by">{% avatar one.by user %}{% if one.by_id == user.pk %}You{% else %}{{ one.by.name }}{% endif %}</span></td>
+  <td role="cell" class="files__date">{{ one.made_at|date:"M j, Y" }}</td>
+  <td role="cell" class="files__size"><span aria-hidden="true">–</span></td>
+  <td role="cell" class="files__do">
+    <details class="menu">
+      <summary>{% icon "more" %}<span class="unseen">More for {{ one.name }}</span></summary>
+      <div class="menu__box">
+        <p class="menu__about"><strong>{{ one.name }}</strong><br>Added by {% if one.by_id == user.pk %}you{% else %}{{ one.by.name }}{% endif %}, {{ one.made_at|date:"M j, Y" }}</p>
+        <a href="{{ one.get_absolute_url }}">{% icon "back" %}Open</a>
+        {% if one.can_rename %}<a href="{% url 'drive:rename-folder' one.pk %}?next={{ request.get_full_path|urlencode:'' }}">{% icon "edit" %}Rename</a>{% endif %}
+        {% if one.can_remove %}<a href="{% url 'drive:remove-folder' one.pk %}?next={{ request.get_full_path|urlencode:'' }}">{% icon "trash" %}Remove folder</a>{% endif %}
+      </div>
+    </details>
+  </td>
+</tr>

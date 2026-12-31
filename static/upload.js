@@ -5,14 +5,17 @@ const box = document.getElementById('upload')
 const picker = document.getElementById('files')
 const list = document.getElementById('upload-list')
 const says = document.getElementById('upload-says')
-const button = (name) => document.getElementById(`upload-${name}`)
+const sure = document.getElementById('ask')
+const drop = document.getElementById('drop')
+const part = (name) => document.getElementById(`upload-${name}`)
 const token = box.querySelector('[name=csrfmiddlewaretoken]').value
 const PIECE = Number(box.dataset.chunk)
 const AT_ONCE = 2
 const PAUSES = [1, 2, 4, 8, 15, 30]
 
 const jobs = []
-let started = false
+let chosen = []
+let stale = false
 let screen = null
 
 class Problem extends Error {
@@ -32,6 +35,20 @@ const size = (bytes) => {
   return `${bytes.toFixed(at && bytes < 100 ? 1 : 0)} ${units[at]}`
 }
 
+// A name in two parts, so that a long one is cut before its ending and never in it.
+function named(where, name) {
+  const dot = name.lastIndexOf('.')
+  const cut = dot > 0 && name.length - dot <= 9 ? dot : name.length
+  const parts = [name.slice(0, cut), name.slice(cut)].map((text, at) => {
+    const one = document.createElement('span')
+    one.className = at ? 'files__ending' : 'files__stem'
+    one.textContent = text
+    return one
+  })
+  where.replaceChildren(...parts)
+  where.title = name
+}
+
 const wait = (seconds) => new Promise((go) => setTimeout(go, seconds * 1000))
 
 // One request. `progress` hears how much of `body` has gone.
@@ -45,7 +62,7 @@ function ask(job, method, url, body = null, progress = null) {
     request.setRequestHeader('X-CSRFToken', token)
     if (body instanceof Blob) request.setRequestHeader('Content-Type', 'application/octet-stream')
     if (progress) request.upload.onprogress = (event) => progress(event.loaded)
-    request.onerror = request.ontimeout = () => reject(new Problem('The connection was lost.'))
+    request.onerror = request.ontimeout = () => reject(new Problem('Connection lost. Check your VPN.'))
     request.onabort = () => reject(new Problem('Cancelled.', -1))
     request.onload = () => {
       let answer = {}
@@ -76,7 +93,7 @@ async function patient(job, work) {
       const passing = [0, 400, 423, 502, 503, 504].includes(problem.status)
       const broke = problem.status !== 400 || 'received' in problem.more
       if (!passing || !broke || turn >= PAUSES.length) throw problem
-      show(job, 'sending', 'Connection lost. Trying again…')
+      show(job, 'sending', problem.status ? 'The server is busy. Trying again…' : 'Connection lost. Check your VPN. Trying again…')
       await wait(PAUSES[turn])
     }
   }
@@ -127,7 +144,8 @@ async function send(job) {
     const done = await patient(job, () =>
       ask(job, 'POST', `${url}finish/`, form({ keep_both: job.both ? '1' : '' })),
     )
-    job.name.textContent = done.name
+    named(job.name, done.name)
+    stale = true
     show(job, 'done', 'Uploaded')
   } catch (problem) {
     if (job.state === 'cancelled') return discard(job)
@@ -137,7 +155,7 @@ async function send(job) {
     }
     if (problem.status === 404) job.id = null
     const kept = job.id && job.sent ? ' What was sent so far is kept.' : ''
-    show(job, 'failed', problem.message + (problem.status ? '' : ` Check your connection and VPN.${kept}`))
+    show(job, 'failed', problem.message + (problem.status ? '' : kept))
   }
 }
 
@@ -165,39 +183,69 @@ const SHOWN = {
 
 function show(job, state, words) {
   if (job.state === 'cancelled') return
+  const before = job.state
   job.state = state
   job.row.dataset.state = state
   job.words.textContent = words
-  job.bar.hidden = !['sending', 'failed'].includes(state)
+  job.bar.hidden = state !== 'sending'
+  // What needs somebody goes to the top, so that it is not lost among many.
+  if (state !== before && ['failed', 'asking'].includes(state)) list.prepend(job.row)
+  const held = job.row.contains(document.activeElement)
   for (const [name, one] of Object.entries(job.buttons)) one.hidden = !SHOWN[state].includes(name)
+  if (held && !job.row.contains(document.activeElement?.closest('button:not([hidden])')))
+    part('fold').focus()
   summary()
 }
 
 const count = (...states) => jobs.filter((job) => states.includes(job.state)).length
+const say = (where, words) => {
+  // Written only when it changes, or a screen reader says it again and again.
+  if (where.textContent !== words) where.textContent = words
+}
 
 function summary() {
   const left = count('waiting', 'sending')
   const all = jobs.length - count('cancelled')
-  const done = count('done')
-  const trouble = count('failed')
-  const asking = count('asking')
-  let words = `${all} ${all === 1 ? 'file' : 'files'} chosen.`
-  if (started) words = `${done} of ${all} uploaded.`
-  if (started && left) words += ' Keep this page open.'
-  if (trouble) words += ` ${trouble} did not work: press Retry.`
-  if (asking) words += ` ${asking} ${asking === 1 ? 'needs' : 'need'} an answer from you.`
-  // Written only when it changes, or a screen reader says it again and again.
-  if (says.textContent !== words) says.textContent = words
-  button('start').hidden = started || !all
-  button('both').hidden = asking < 2
-  button('close').hidden = started && !left && !asking && !trouble && done > 0
-  button('close').textContent = started && left ? 'Cancel all' : 'Cancel'
-  button('done').hidden = !(started && !left && done)
-  stayAwake(started && left > 0)
+  const [done, failed, asking] = [count('done'), count('failed'), count('asking')]
+  const uploaded = `${done} of ${all} uploaded`
+  const trouble = failed ? `, ${failed} failed` : ''
+  const question = asking ? `, ${asking} ${asking === 1 ? 'needs' : 'need'} an answer` : ''
+  say(part('count'), all ? uploaded + trouble + question : 'Upload cancelled')
+  const names = (state) =>
+    jobs.filter((job) => job.state === state).map((job) => `${job.file.name}: ${job.words.textContent}`)
+  say(says, [all ? uploaded : 'Upload cancelled', ...names('failed'), ...names('asking')].join('. '))
+  const total = jobs.reduce((sum, job) => sum + (job.state === 'cancelled' ? 0 : job.file.size), 0)
+  const gone = jobs.reduce(
+    (sum, job) => sum + (job.state === 'cancelled' ? 0 : job.file.size * job.bar.value),
+    0,
+  )
+  const percent = total ? Math.floor((gone / total) * 100) : all && done === all ? 100 : 0
+  part('ring').setAttribute('stroke-dasharray', `${percent} 100`)
+  box.dataset.state = left ? 'busy' : failed || asking ? 'stopped' : 'done'
+  part('both').hidden = asking < 2
+  part('stop').hidden = left < 2
+  part('close').hidden = left > 0
+  stayAwake(left > 0)
+  if (stale && !left) refresh()
+}
+
+// Shows what has arrived, without leaving the page while something still needs an answer.
+async function refresh() {
+  // Not under somebody's finger.
+  if (document.querySelector('#list .menu[open]')) return void setTimeout(summary, 2000)
+  stale = false
+  try {
+    const answer = await fetch(location.href, { headers: { Accept: 'text/html' } })
+    const page = new DOMParser().parseFromString(await answer.text(), 'text/html')
+    const fresh = answer.ok && !answer.redirected && page.getElementById('list')
+    if (fresh) document.getElementById('list').replaceWith(document.adoptNode(fresh))
+    else stale = true
+  } catch {
+    stale = true // The list is only old. Closing the uploads loads it again.
+  }
 }
 
 function next() {
-  if (!started) return
   while (count('sending') < AT_ONCE) {
     const job = jobs.find((one) => one.state === 'waiting')
     if (!job) return
@@ -218,44 +266,60 @@ function cancel(job) {
   else discard(job)
 }
 
+// First it asks, and says where the files go and who will see them. Nothing is sent before that.
+function offer(files) {
+  if (!files.length) return
+  chosen = files
+  document.getElementById('ask-title').textContent =
+    `Upload ${files.length} ${files.length === 1 ? 'file' : 'files'}?`
+  document.getElementById('ask-list').replaceChildren(
+    ...files.map((file) => {
+      const row = document.createElement('li')
+      const [name, bytes] = [document.createElement('span'), document.createElement('span')]
+      named(name, file.name)
+      bytes.textContent = size(file.size)
+      row.append(name, bytes)
+      return row
+    }),
+  )
+  if (!sure.open) sure.showModal()
+  document.getElementById('ask-title').focus()
+}
+
 function add(files) {
+  if (!count('waiting', 'sending', 'failed', 'asking')) clear()
   for (const file of files) {
-    const row = document.createElement('li')
-    const name = document.createElement('strong')
-    const words = document.createElement('span')
-    const bar = document.createElement('progress')
-    const actions = document.createElement('span')
-    const job = { file, row, name, words, bar, id: null, sent: 0, state: 'waiting', buttons: {} }
-    name.textContent = file.name
+    const row = document.getElementById('upload-row').content.firstElementChild.cloneNode(true)
+    const [name, words, bar] = row.querySelector('.sending__text').children
+    const job = { file, row, name, words, bar, id: null, sent: 0, state: '', buttons: {} }
+    named(name, file.name)
     bar.setAttribute('aria-label', `Progress of ${file.name}`)
-    bar.value = 0
-    actions.className = 'actions'
     const presses = {
-      both: ['Keep both', () => ((job.both = true), again(job))],
-      retry: ['Retry', () => again(job)],
-      cancel: ['Cancel', () => cancel(job)],
+      both: () => ((job.both = true), again(job)),
+      retry: () => again(job),
+      cancel: () => cancel(job),
     }
-    for (const [key, [label, press]] of Object.entries(presses)) {
-      const one = document.createElement('button')
+    for (const one of row.querySelectorAll('[data-do]')) {
       const about = document.createElement('span')
       about.className = 'unseen'
       about.textContent = ` ${file.name}`
-      one.type = 'button'
-      one.className = 'button button--quiet'
-      one.append(label, about)
-      one.addEventListener('click', press)
-      job.buttons[key] = one
-      actions.append(one)
+      one.append(about)
+      one.addEventListener('click', presses[one.dataset.do])
+      job.buttons[one.dataset.do] = one
     }
-    row.append(name, words, bar, actions)
     list.append(row)
     jobs.push(job)
-    show(job, 'waiting', size(file.size))
+    show(job, 'waiting', `Waiting, ${size(file.size)}`)
   }
-  if (!jobs.length) return
   box.hidden = false
-  document.getElementById('upload-title').focus()
+  part('fold').focus()
   next()
+}
+
+function clear() {
+  jobs.length = 0
+  list.replaceChildren()
+  says.textContent = ''
 }
 
 // Keeps a phone from going to sleep half way through a video, where the browser can.
@@ -271,32 +335,38 @@ async function stayAwake(on) {
   }
 }
 
-document.getElementById('pick').addEventListener('click', () => picker.click())
-button('more').addEventListener('click', () => picker.click())
+document.addEventListener('click', (event) => {
+  if (event.target.closest('[data-pick]')) picker.click()
+})
 picker.addEventListener('change', () => {
-  add([...picker.files])
+  offer([...picker.files])
   picker.value = '' // So that the same file can be chosen again.
 })
-button('start').addEventListener('click', () => {
-  started = true
-  summary()
-  next()
+document.getElementById('ask-start').addEventListener('click', () => {
+  sure.close()
+  add(chosen)
 })
-button('both').addEventListener('click', () => {
+document.getElementById('ask-cancel').addEventListener('click', () => sure.close())
+part('fold').addEventListener('click', () => {
+  const open = part('body').hidden
+  part('body').hidden = !open
+  part('fold').setAttribute('aria-expanded', String(open))
+})
+part('both').addEventListener('click', () => {
   for (const job of jobs.filter((one) => one.state === 'asking')) {
     job.both = true
     again(job)
   }
 })
-button('close').addEventListener('click', () => {
-  const done = count('done')
-  jobs.forEach(cancel)
-  if (done) return
-  jobs.length = 0
-  list.replaceChildren()
-  started = false
+part('stop').addEventListener('click', () => {
+  for (const job of jobs) if (['waiting', 'sending'].includes(job.state)) cancel(job)
+})
+part('close').addEventListener('click', () => {
+  for (const job of jobs) if (['failed', 'asking'].includes(job.state)) cancel(job)
+  clear()
   box.hidden = true
-  document.getElementById('pick').focus()
+  document.querySelector('.tools [data-pick]').focus()
+  if (stale) location.reload()
 })
 
 // Coming back into range, or back to this page on a phone, carries on by itself.
@@ -308,7 +378,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') carryOn()
 })
 window.addEventListener('beforeunload', (event) => {
-  if (started && count('waiting', 'sending', 'asking')) event.preventDefault()
+  if (count('waiting', 'sending', 'asking')) event.preventDefault()
 })
 
 // Drag and drop, anywhere on the page.
@@ -317,12 +387,12 @@ let depth = 0
 document.addEventListener('dragenter', (event) => {
   if (!holdsFiles(event)) return
   depth += 1
-  document.body.classList.add('dropping')
+  drop.hidden = false
 })
 document.addEventListener('dragleave', (event) => {
   if (!holdsFiles(event)) return
   depth -= 1
-  if (depth <= 0) document.body.classList.remove('dropping')
+  if (depth <= 0) drop.hidden = true
 })
 document.addEventListener('dragover', (event) => {
   if (holdsFiles(event)) event.preventDefault()
@@ -331,12 +401,18 @@ document.addEventListener('drop', (event) => {
   if (!holdsFiles(event)) return
   event.preventDefault()
   depth = 0
-  document.body.classList.remove('dropping')
+  drop.hidden = true
   const entries = [...event.dataTransfer.items].filter((one) => one.kind === 'file')
   const files = entries.filter((one) => !one.webkitGetAsEntry?.()?.isDirectory)
-  add(files.map((one) => one.getAsFile()).filter(Boolean))
+  const real = files.map((one) => one.getAsFile()).filter(Boolean)
+  offer(real)
   if (files.length < entries.length) {
-    box.hidden = false
-    says.textContent = 'A whole folder cannot be dropped here. Open it and drop the files inside.'
+    const note = 'A whole folder cannot be dropped here. Open it and drop the files inside.'
+    const old = document.getElementById('no-folder')
+    const line = old || document.createElement('p')
+    line.id = 'no-folder'
+    line.className = 'notice notice--error'
+    line.textContent = note
+    if (!old) document.querySelector('.says').append(line)
   }
 })

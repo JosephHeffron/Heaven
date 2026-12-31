@@ -15,6 +15,7 @@ server-rendered pages, no JavaScript framework.
 
 - `drive/`: the files. `actions.py` changes things, `storage.py` is the disk, `views.py` checks who asks, `models.py` says who sees what.
 - `static/upload.js`: uploading in pieces. `static/theme.css`: colors, type, spacing. `static/app.css`: shared pieces. `static/project.css`: this app's own.
+- `core/templatetags/look.py`: every icon, and the round initials. `{% load look %}{% icon "upload" %}`.
 - `core/`: access, limits, history, forms. `accounts/`: people and sign-in. `config/project.py`: name, menu, roles.
 - `deploy/`, `README.md`, `docs/NETWORK.md`: the server. The VPN runs on the router. Never deploy, or touch a live server or network, unless asked.
 
@@ -37,7 +38,8 @@ server-rendered pages, no JavaScript framework.
   can do what, or deletes something that is not theirs.
 - No inline scripts, styles or `on...=` attributes: the live app blocks them. Never use `safe` on what
   people typed.
-- Use only names from `theme.css` for colors, and check the page on a phone's width and in the dark.
+- Use only names from `theme.css` for colors, and check the page at 320, 390, 768 and 1440 pixels
+  and in the dark. Whatever can be pressed is at least 44 by 44. Upload is the one filled button on a list.
 - Say what happened: never tell people something was sent, paid or saved when it was not.
 - Each change gets a test, including one that tries it as somebody who may not.
 - For a timer: `every_minute(now)` in `drive/jobs.py`.

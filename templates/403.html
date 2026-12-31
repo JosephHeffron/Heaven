@@ -1,7 +1,11 @@
 {% extends "base.html" %}
+{% load look %}
 {% block title %}You cannot open this | {{ project.NAME }}{% endblock %}
 {% block main %}
-  <h1>You cannot open this</h1>
-  <p class="lede">Your account does not have access to this page. Ask an admin if you think it should.</p>
-  <p><a href="{% url 'home' %}">Go to the front page</a></p>
+  <div class="empty">
+    {% icon "lock" %}
+    <h1>You cannot open this</h1>
+    <p>Your account does not have access to this page. Ask an admin if you think it should.</p>
+    <a class="button" href="{% url 'home' %}">Go to Family Drive</a>
+  </div>
 {% endblock %}
