@@ -135,6 +135,10 @@ class PasswordTests(AppTest):
         self.assertTrue(user.check_password("a brand new password"))
         self.assertEqual(self.client.get(path).status_code, 404)
 
+    def test_a_dead_link_shows_the_way_to_sign_in(self):
+        page = self.client.get("/account/join/nothing/")
+        self.assertContains(page, 'href="/account/sign-in/"', status_code=404)
+
     def test_a_made_up_link_is_dead(self):
         for path in ("/account/reset/!!/x-y/", "/account/reset/OTk5/x-y/"):
             self.assertEqual(self.client.get(path).status_code, 404)
