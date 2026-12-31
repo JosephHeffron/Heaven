@@ -24,7 +24,13 @@ Then, on the router:
 3. **Turn off NAT ("masquerade") from the VPN to the home network,** if it is on. Otherwise every VPN client looks like the
    router itself, and the server cannot tell it from the Wi-Fi. Step 3 shows how to check.
 4. Add the name to the router's local DNS, with the server's address, and let VPN clients use the router for DNS.
+   **Many home routers cannot do that.** Then use no name at all: see below.
 5. Look at port forwards and UPnP. Nothing may lead to the server.
+
+**Without a name:** the server's address works in its place, with a proper certificate and nothing to set up on the devices.
+Install with `deploy/install.sh 192.168.1.20 …`, put `https://192.168.1.20 {` where the Caddyfile says
+`heaven.home.arpa {`, and wherever these pages say `heaven.home.arpa`, use the address. The family opens it once and
+keeps it on the home screen. The server's address must then never change, so the reservation in 1 matters more.
 
 In each device's VPN settings, the server has to be reached through the tunnel **at home too**. For WireGuard, put the
 server's own address in `AllowedIPs`, such as `192.168.1.20/32`. With only the whole home network there
@@ -69,7 +75,8 @@ sudo tcpdump -c 5 -ni any 'tcp dst port 443'
 
 - The first address on each line is one of the VPN's, such as `10.77.0.11`: good.
 - It is the router's, such as `192.168.1.1`: NAT is still on for the VPN. Turn it off. Do **not** allow the router's
-  address in the firewall instead: other devices can come in under it.
+  address in the firewall instead: other devices can come in under it. If the router has no such setting, let it only pass
+  the VPN on, and run WireGuard on the server: [NETWORK_VPN_ON_SERVER.md](NETWORK_VPN_ON_SERVER.md).
 - Nothing shows: the router is not letting the VPN through, or the phone did not find the name.
 
 A phone with "Private DNS" set to a fixed provider does not find the name. Set it to Automatic.

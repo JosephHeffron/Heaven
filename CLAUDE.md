@@ -25,7 +25,7 @@ server-rendered pages, no JavaScript framework.
 - Nothing is overwritten, and nothing is deleted for good except by Trash after its time.
 - A file appears only once every byte is there. Files in `files/` are never changed.
 - Files are sent as attachments. The only pictures shown are ones `previews.py` drew.
-- This repository is public: no addresses, names, keys or files of the real family.
+- This repository is public: no addresses, router models, names, keys or files of the real family.
 
 ## Rules
 
