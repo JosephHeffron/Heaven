@@ -1,0 +1,8 @@
+#!/bin/sh
+# Goes to /usr/local/bin/heaven. Runs one of Heaven's commands on the server, such as
+# `sudo heaven create_admin you@example.com --address https://heaven.home.arpa`.
+set -eu
+[ "$(id -u)" = 0 ] || { echo "Use sudo: sudo heaven $*" >&2; exit 1; }
+cd /opt/heaven
+exec runuser -u heaven -- env HEAVEN_ENV=/etc/heaven/heaven.env PYTHONDONTWRITEBYTECODE=1 \
+  .venv/bin/python manage.py "$@"

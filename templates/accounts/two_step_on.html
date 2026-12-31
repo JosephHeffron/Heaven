@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Two-step sign-in | {{ project.NAME }}{% endblock %}
+{% block main %}
+  <div class="narrow">
+    <h1>Two-step sign-in is on</h1>
+    <p>You have {{ left }} recovery code{{ left|pluralize }} left, for when you do not have your phone.</p>
+    <p>For new recovery codes or a new phone, turn it off and set it up again.</p>
+    <p class="actions"><a href="{% url 'accounts:me' %}">Your account</a><a href="{% url 'accounts:two-step-off' %}">Turn it off</a></p>
+  </div>
+{% endblock %}

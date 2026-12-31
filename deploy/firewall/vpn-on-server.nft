@@ -1,0 +1,18 @@
+#!/usr/sbin/nft -f
+# /etc/heaven/firewall.nft when WireGuard runs on this server, on wg0.
+#
+# Drops everything for Heaven's ports that did not come through the VPN, over IPv4 and IPv6. It
+# says nothing about other ports, so it can stand beside the firewall you have, and it cannot lock
+# you out of SSH. Caddy also listens on the VPN address only, but that alone is not enough: Linux
+# answers for that address on every network card.
+
+table inet heaven
+delete table inet heaven
+table inet heaven {
+	chain input {
+		type filter hook input priority filter - 5; policy accept;
+		iifname "lo" accept
+		iifname "wg0" tcp dport { 80, 443 } accept
+		meta l4proto { tcp, udp } th dport { 80, 443, 8000 } drop
+	}
+}

@@ -1,0 +1,28 @@
+[Unit]
+Description=Heaven, tidying up: old uploads, Trash and fingerprints
+# Waits for the disk, and does not start without it.
+RequiresMountsFor=@DATA_DIR@
+
+[Service]
+User=heaven
+Group=heaven
+WorkingDirectory=/opt/heaven
+Environment=HEAVEN_ENV=/etc/heaven/heaven.env PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/heaven/.venv/bin/python manage.py jobs
+Restart=always
+RestartSec=5
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectHome=yes
+ProtectSystem=strict
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+ReadWritePaths=@DATA_DIR@
+
+[Install]
+WantedBy=multi-user.target

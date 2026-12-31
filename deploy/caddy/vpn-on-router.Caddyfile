@@ -1,0 +1,26 @@
+# /etc/caddy/Caddyfile when the VPN runs on your router.
+# Change to yours: the name, this server's address on the home network, and the addresses the
+# router gives to VPN clients. The firewall refuses everybody else first; this is the second lock.
+{
+	servers {
+		protocols h1 h2
+		timeouts {
+			read_header 10s
+			# For one piece of an upload, which is at most 8 MB. Not for the whole file.
+			read_body 3m
+			idle 5m
+		}
+	}
+}
+
+heaven.home.arpa {
+	bind 192.168.1.20
+	tls internal
+	@outside not remote_ip 10.77.0.0/24 fd77:4865:6176::/64
+	abort @outside
+	encode
+	request_body {
+		max_size 9MB
+	}
+	reverse_proxy 127.0.0.1:8000
+}

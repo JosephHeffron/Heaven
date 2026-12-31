@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ person.name }} | {{ project.NAME }}{% endblock %}
+{% block main %}
+  <div class="narrow">
+    <p><a href="{% url 'accounts:people' %}">People</a></p>
+    <h1>{{ person.name }}</h1>
+    <p>{{ person.email }}. Joined {{ person.joined|date:"M j, Y" }}.</p>
+    {% include "accounts/_link.html" with title="Pass this link on to let them choose a new password, within a day." %}
+    <form method="post" class="form">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="role">
+      {% include "_fields.html" %}
+      <button class="button">Change role</button>
+    </form>
+    <form method="post" class="actions">
+      {% csrf_token %}
+      {% if person.two_step %}<button class="button button--quiet" name="action" value="two-step-off">Turn off two-step sign-in</button>{% endif %}
+      {% if person.is_active %}
+        <button class="button button--quiet" name="action" value="reset">Make a password link</button>
+        <button class="button button--danger" name="action" value="stop">Disable account</button>
+      {% else %}
+        <button class="button" name="action" value="allow">Enable account</button>
+      {% endif %}
+    </form>
+  </div>
+{% endblock %}

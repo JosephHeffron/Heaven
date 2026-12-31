@@ -1,0 +1,16 @@
+#!/bin/sh
+# Everything that has to pass before a change is done. ./check --fast leaves out the last one,
+# which asks the internet about known holes in the packages.
+set -eu
+cd "$(dirname "$0")"
+PATH=$PWD/.venv/bin:$PATH
+ruff check .
+ruff format --check .
+python manage.py makemigrations --check --dry-run
+python manage.py test
+if [ "${1:-}" != --fast ]; then
+  # Pillow 13.0.0: a crash in ImageMath, which nothing here uses. Take this out, and pin 13.1.0,
+  # as soon as that can be installed.
+  pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
+fi
+echo "All good."

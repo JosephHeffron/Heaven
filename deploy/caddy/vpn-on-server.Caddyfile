@@ -1,0 +1,27 @@
+# /etc/caddy/Caddyfile when WireGuard runs on this server.
+# Change the name and the two addresses to yours. They are this server's own VPN addresses.
+{
+	servers {
+		# HTTP/3 would need another open port, and gains nothing here.
+		protocols h1 h2
+		timeouts {
+			read_header 10s
+			# For one piece of an upload, which is at most 8 MB. Not for the whole file.
+			read_body 3m
+			idle 5m
+		}
+	}
+}
+
+heaven.home.arpa {
+	# Listens on the VPN only. Not on the home network, and not on the internet.
+	bind 10.77.0.1 fd77:4865:6176::1
+	# Certificates from this server's own authority. docs/NETWORK.md: how phones come to trust it.
+	tls internal
+	encode
+	request_body {
+		# A little over CHUNK_BYTES in config/settings.py.
+		max_size 9MB
+	}
+	reverse_proxy 127.0.0.1:8000
+}

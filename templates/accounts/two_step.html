@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Two-step sign-in | {{ project.NAME }}{% endblock %}
+{% block main %}
+  <div class="narrow">
+    <h1>Set up two-step sign-in</h1>
+    <p class="lede">After your password, you enter a code from your phone. Then a stolen password is not enough.{% if must %} Your role needs it before you can go on.{% endif %}</p>
+    <ol class="steps">
+      <li>Get an authenticator app on your phone, if you have none. Google Authenticator, Microsoft Authenticator, Apple Passwords and 1Password all work.</li>
+      <li>In it, add an account by scanning this:<br><img class="qr" src="{{ picture }}" alt="QR code. The text below does the same."><br><span class="small">Or type this in: <code id="secret">{{ secret }}</code></span></li>
+      <li>Enter the six digits it shows.</li>
+    </ol>
+    <form method="post" class="form">
+      {% csrf_token %}
+      {% include "_fields.html" %}
+      <button class="button">Turn it on</button>
+    </form>
+  </div>
+{% endblock %}

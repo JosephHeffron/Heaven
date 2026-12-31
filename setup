@@ -1,0 +1,18 @@
+#!/bin/sh
+# Once, after making the app or cloning it: Python packages, .env and the tables.
+set -eu
+cd "$(dirname "$0")"
+python=${PYTHON:-python3}
+"$python" -c 'import sys; sys.exit(sys.version_info < (3, 12))' || {
+  echo "This needs Python 3.12 or newer. PYTHON=/path/to/python3.13 ./setup chooses one." >&2
+  exit 1
+}
+[ -d .venv ] || "$python" -m venv .venv
+.venv/bin/pip install --quiet --disable-pip-version-check -r requirements-dev.txt
+[ -f .env ] || cp .env.example .env
+.venv/bin/python manage.py prepare_data
+.venv/bin/python manage.py migrate
+echo
+echo "Ready. Next:"
+echo "  .venv/bin/python manage.py demo        made-up people to look around with"
+echo "  .venv/bin/python manage.py runserver   http://localhost:8000"

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Your account | {{ project.NAME }}{% endblock %}
+{% block main %}
+  <div class="narrow">
+    <h1>Your account</h1>
+    <p>{{ user.email }}, {{ user.role_name }}</p>
+    <form method="post" class="form">
+      {% csrf_token %}
+      {% include "_fields.html" %}
+      <button class="button">Save</button>
+    </form>
+    <ul>
+      <li><a href="{% url 'accounts:password' %}">Change password</a></li>
+      <li><a href="{% url 'accounts:two-step' %}">Two-step sign-in</a> ({% if user.two_step %}on{% else %}off{% endif %})</li>
+      {% if user.is_admin %}<li><a href="{% url 'history' %}">History</a></li>{% endif %}
+    </ul>
+  </div>
+{% endblock %}

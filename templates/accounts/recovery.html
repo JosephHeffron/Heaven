@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Your recovery codes | {{ project.NAME }}{% endblock %}
+{% block main %}
+  <div class="narrow">
+    <h1>Keep these recovery codes</h1>
+    <p class="lede">Two-step sign-in is on. If you lose your phone, each of these lets you in once. Keep them somewhere other than your phone. They are not shown again.</p>
+    <ul role="list" class="codes">{% for code in codes %}<li><code>{{ code }}</code></li>{% endfor %}</ul>
+    <p><a class="button" href="{% url 'home' %}">I have kept them</a></p>
+  </div>
+{% endblock %}

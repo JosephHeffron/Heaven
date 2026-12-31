@@ -1,0 +1,307 @@
+/* This app's own styles. What every app needs is in app.css. */
+
+.place {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.path {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.path li + li::before {
+  content: '/';
+  padding-inline: 0.5rem;
+  color: var(--color-muted);
+}
+
+.path a {
+  display: inline-block;
+  min-height: 2.75rem;
+  padding-block: 0.6rem;
+  overflow-wrap: anywhere;
+}
+
+.who {
+  justify-self: start;
+  padding: 0.3rem 0.8rem;
+  border: 1px solid currentColor;
+  border-radius: var(--radius);
+  font-weight: 650;
+}
+
+.who--family {
+  color: var(--color-accent);
+}
+
+.who--mine {
+  color: var(--color-success);
+}
+
+details > p {
+  max-width: var(--measure);
+  padding-block: var(--space-1);
+}
+
+summary {
+  min-height: 2.75rem;
+  padding-block: 0.6rem;
+  cursor: pointer;
+}
+
+.button--big {
+  min-height: 3.25rem;
+  padding-inline: 1.5rem;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.tools .search {
+  flex: 1 1 18rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  justify-content: stretch;
+}
+
+.tools .search input {
+  margin: 0;
+}
+
+/* Uploading */
+
+.upload {
+  gap: var(--space-2);
+  border: 2px solid var(--color-action);
+}
+
+.upload h2:focus {
+  outline: none;
+}
+
+.sending > li {
+  display: grid;
+  gap: 0.3rem;
+  padding-block: var(--space-2);
+  border-top: 1px solid var(--color-line);
+  overflow-wrap: anywhere;
+}
+
+.sending progress {
+  width: 100%;
+  height: 0.75rem;
+  accent-color: var(--color-action);
+}
+
+.sending [data-state='done'] > span:nth-child(2) {
+  color: var(--color-success);
+  font-weight: 650;
+}
+
+.sending [data-state='failed'] > span:nth-child(2) {
+  color: var(--color-danger);
+  font-weight: 650;
+}
+
+.dropping {
+  outline: 4px dashed var(--color-action);
+  outline-offset: -8px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* The list: a table on a computer */
+
+.files td {
+  padding-block: var(--space-1);
+  vertical-align: middle;
+}
+
+.files th a {
+  display: inline-block;
+  padding-block: 0.6rem;
+  color: inherit;
+}
+
+.files__name > a {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 3rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.files__where {
+  display: block;
+  font-weight: 400;
+}
+
+.files__size,
+.files__by,
+.files__date {
+  color: var(--color-muted);
+}
+
+.files__do {
+  width: 1%;
+  padding-right: 0;
+  white-space: nowrap;
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  object-fit: cover;
+}
+
+.icon--folder {
+  color: var(--color-action);
+}
+
+.icon--folder svg {
+  width: 1.75rem;
+  fill: currentColor;
+}
+
+.menu {
+  position: relative;
+  display: inline-block;
+}
+
+.menu summary {
+  display: inline-flex;
+  align-items: center;
+  min-width: 2.75rem;
+  padding: 0.4rem 0.8rem;
+  text-decoration: underline;
+  list-style: none;
+}
+
+.menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.menu > div {
+  position: absolute;
+  right: 0;
+  z-index: 2;
+  display: grid;
+  min-width: 14rem;
+  border: 1px solid var(--color-muted);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+}
+
+.menu > div :is(a, .link) {
+  display: block;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.7rem var(--space-3);
+  color: var(--color-text);
+  text-align: left;
+  text-decoration: none;
+}
+
+.menu > div :is(a, .link):hover {
+  background: var(--color-surface);
+}
+
+.empty {
+  padding: var(--space-5) var(--space-3);
+  border: 2px dashed var(--color-line);
+  border-radius: var(--radius);
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.trash li {
+  align-items: center;
+}
+
+/* And a compact list on a phone */
+
+@media (max-width: 47.99rem) {
+  .files,
+  .files tbody {
+    display: block;
+  }
+
+  .files thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .files tr {
+    display: grid;
+    grid-template:
+      'name name name do' auto
+      'size by date do' auto / auto auto minmax(0, 1fr) auto;
+    gap: 0 0.4rem;
+    align-items: center;
+    padding-block: var(--space-1);
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .files td {
+    padding: 0;
+    border: 0;
+    font-size: var(--text-s);
+  }
+
+  .files__name {
+    grid-area: name;
+    font-size: 1rem !important;
+  }
+
+  .files__size {
+    grid-area: size;
+    margin-left: 3.75rem;
+  }
+
+  .files__by {
+    grid-area: by;
+  }
+
+  .files__date {
+    grid-area: date;
+  }
+
+  .files__by::before,
+  .files__date::before {
+    content: '·';
+    padding-right: 0.4rem;
+  }
+
+  .files__do {
+    display: grid;
+    grid-area: do;
+    justify-items: end;
+    width: auto;
+  }
+
+  .files__do .button {
+    padding-inline: 0.7rem;
+  }
+
+  .tools > .button {
+    flex: 1 1 auto;
+  }
+}

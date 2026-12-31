@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Nothing here | {{ project.NAME }}{% endblock %}
+{% block main %}
+  <h1>Nothing here</h1>
+  <p class="lede">The address may be mistyped, or the thing was removed.</p>
+  <p><a href="{% url 'home' %}">Go to the front page</a></p>
+{% endblock %}

@@ -1,10 +1,11 @@
-node_modules/
-dist/
-.astro/
-.vercel/
-test-results/
-playwright-report/
+.venv/
 .env
 .env.*
 !.env.example
+__pycache__/
+staticfiles/
+backups/
+data/
+*.sqlite3*
 .DS_Store
+.claude/settings.local.json

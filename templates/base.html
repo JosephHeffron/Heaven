@@ -1,0 +1,46 @@
+{% load static %}<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{{ project.NAME }}{% endblock %}</title>
+    <meta name="description" content="{% block description %}{{ project.TAGLINE }}{% endblock %}">
+    {% block robots %}<meta name="robots" content="noindex">{% endblock %}
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="{% static 'theme.css' %}">
+    <link rel="stylesheet" href="{% static 'app.css' %}">
+    <link rel="stylesheet" href="{% static 'project.css' %}">
+    <script src="{% static 'app.js' %}" defer></script>
+    {% block head %}{% endblock %}
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top">
+      <div class="wrap top__inner">
+        <a class="brand" href="{% url 'home' %}">{{ project.NAME }}</a>
+        <nav aria-label="Main">
+          <ul role="list">
+            {% for item in menu %}
+              <li><a href="{% url item.page %}"{% if item.current %} aria-current="page"{% endif %}>{{ item.label }}</a></li>
+            {% endfor %}
+          </ul>
+        </nav>
+        <div class="top__me">
+          {% if user.is_authenticated %}
+            {% if user.is_admin %}<a href="{% url 'accounts:people' %}">People</a>{% endif %}
+            <a href="{% url 'accounts:me' %}">{{ user }}</a>
+            <form method="post" action="{% url 'accounts:sign-out' %}">{% csrf_token %}<button class="link">Sign out</button></form>
+          {% else %}
+            <a href="{% url 'accounts:sign-in' %}">Sign in</a>
+          {% endif %}
+        </div>
+      </div>
+    </header>
+    <main id="main" class="wrap" tabindex="-1">
+      {% if messages %}
+        <div role="status">{% for message in messages %}<p class="notice notice--{{ message.tags }}">{{ message }}</p>{% endfor %}</div>
+      {% endif %}
+      {% block main %}{% endblock %}
+    </main>
+  </body>
+</html>

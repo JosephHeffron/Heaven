@@ -1,0 +1,16 @@
+# For one phone or computer. Import it in the WireGuard app, or show it as a QR code with
+# `qrencode -t ansiutf8 < device.conf`. Whoever has this file is on your VPN: do not send it by email.
+[Interface]
+PrivateKey = <PRIVATE KEY OF THIS DEVICE>
+Address = 10.77.0.11/32, fd77:4865:6176::11/128
+# The server answers for Heaven's name. See dnsmasq-heaven.conf.
+DNS = 10.77.0.1
+
+[Peer]
+PublicKey = <SERVER PUBLIC KEY>
+# Your home's address on the internet. The router passes UDP 51820 to the server: that is the VPN,
+# and the only port to forward. Never forward 80, 443 or 8000.
+Endpoint = <HOME ADDRESS OR DYNAMIC DNS NAME>:51820
+# Only what is for the server goes through the VPN. Everything else stays as it was.
+AllowedIPs = 10.77.0.1/32, fd77:4865:6176::1/128
+PersistentKeepalive = 25

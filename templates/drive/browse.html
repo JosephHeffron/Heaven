@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ folder.name|default:area_name }} | {{ project.NAME }}{% endblock %}
+{% block head %}<script src="{% static 'upload.js' %}" defer></script>{% endblock %}
+{% block main %}
+  <div class="place">
+    <nav aria-label="Folder path">
+      <ol role="list" class="path">
+        <li><a href="{% url 'drive:'|add:area %}"{% if not folder %} aria-current="page"{% endif %}>{{ area_name }}</a></li>
+        {% for one in path %}<li><a href="{{ one.get_absolute_url }}"{% if forloop.last %} aria-current="page"{% endif %}>{{ one.name }}</a></li>{% endfor %}
+      </ol>
+    </nav>
+    <h1>{{ folder.name|default:area_name }}</h1>
+    {% if area == "family" %}
+      <p class="who who--family">Shared with everyone in the family</p>
+    {% else %}
+      <p class="who who--mine">Only you can see these files in Heaven</p>
+      <details class="small">
+        <summary>How private is this?</summary>
+        <p>No other person in Heaven can see, search or download what is here, and that includes admins. Two people could still get to it outside these pages: whoever runs the server or holds its backups can open the files there, and an admin who makes a new password link for you could use it to sign in as you. Lock anything that nobody may ever see, such as with a password on the document itself, before you upload it.</p>
+      </details>
+    {% endif %}
+  </div>
+
+  <div class="tools">
+    <button class="button button--big" id="pick" type="button">Upload</button>
+    <input id="files" type="file" multiple hidden aria-label="Files to upload">
+    <a class="button button--quiet button--big" href="{% if folder %}{% url 'drive:new-folder-in' area folder.pk %}{% else %}{% url 'drive:new-folder' area %}{% endif %}">New folder</a>
+    <form class="search" role="search" action="{% url 'drive:'|add:area %}">
+      <label for="q" class="unseen">Search {{ area_name }}</label>
+      <input id="q" name="q" type="search" value="{{ search }}" placeholder="Search {{ area_name }}">
+      <button class="button button--quiet">Search</button>
+    </form>
+  </div>
+  <noscript><p class="notice notice--error">Uploading needs JavaScript, which is turned off in this browser. Downloading works without it.</p></noscript>
+
+  <section id="upload" class="upload box" hidden aria-labelledby="upload-title"
+    data-url="{% url 'drive:uploads' %}" data-area="{{ area }}" data-folder="{{ folder.pk|default:''|stringformat:'s' }}" data-chunk="{{ chunk|stringformat:'d' }}">
+    {% csrf_token %}
+    <h2 id="upload-title" tabindex="-1">Upload to {{ where }}</h2>
+    <p class="who who--{{ area }}">{% if area == "family" %}Everyone in the family will see these files{% else %}Only you will see these files in Heaven{% endif %}</p>
+    <p id="upload-says" role="status"></p>
+    <ul role="list" id="upload-list" class="sending"></ul>
+    <div class="actions">
+      <button class="button button--big" id="upload-start" type="button">Start upload</button>
+      <button class="button button--big" id="upload-both" type="button" hidden>Keep both for all</button>
+      <button class="button button--quiet button--big" id="upload-more" type="button">Add more files</button>
+      <button class="button button--quiet button--big" id="upload-close" type="button">Cancel</button>
+      <a class="button button--big" id="upload-done" href="{{ here }}" hidden>Done, show my files</a>
+    </div>
+  </section>
+
+  {% if search %}<p>Results for “{{ search }}” in all of {{ area_name }}. <a href="{% url 'drive:'|add:area %}">Clear search</a></p>{% endif %}
+
+  {% if folders or items %}
+    <table class="files" role="table">
+      <caption class="unseen">{{ where }}</caption>
+      <thead role="rowgroup">
+        <tr role="row">
+          {% for column in columns %}<th role="columnheader" scope="col" aria-sort="{{ column.now }}"><a href="{% querystring sort=column.sort page=None %}">{{ column.label }}{% if column.now == "ascending" %} <span aria-hidden="true">▲</span>{% elif column.now == "descending" %} <span aria-hidden="true">▼</span>{% endif %}</a></th>{% endfor %}
+          <th role="columnheader" scope="col"><span class="unseen">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody role="rowgroup">
+        {% for one in folders %}
+          <tr role="row">
+            <td role="cell" class="files__name"><a href="{{ one.get_absolute_url }}"><span class="icon icon--folder" aria-hidden="true"><svg viewBox="0 0 24 20"><path d="M2 0h7l3 3h10a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2z"/></svg></span><span><span class="unseen">Folder: </span>{{ one.name }}{% if search %}<span class="small muted files__where">in {{ one.where }}</span>{% endif %}</span></a></td>
+            <td role="cell" class="files__size">Folder</td>
+            <td role="cell" class="files__by">{{ one.by.name }}</td>
+            <td role="cell" class="files__date">{{ one.made_at|date:"M j, Y" }}</td>
+            <td role="cell" class="files__do">
+              {% if one.can_rename or one.can_remove %}
+                <details class="menu"><summary>More<span class="unseen"> for {{ one.name }}</span></summary><div>
+                  {% if one.can_rename %}<a href="{% url 'drive:rename-folder' one.pk %}">Rename</a>{% endif %}
+                  {% if one.can_remove %}<a href="{% url 'drive:remove-folder' one.pk %}">Remove folder</a>{% endif %}
+                </div></details>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+        {% for item in items %}
+          <tr role="row">
+            <td role="cell" class="files__name"><a href="{% url 'drive:download' item.pk %}" download>{% if item.has_preview %}<img class="icon" src="{% url 'drive:preview' item.pk %}" alt="" loading="lazy" width="48" height="48">{% else %}<span class="icon" aria-hidden="true">{{ item.ending|slice:":4"|upper|default:"FILE" }}</span>{% endif %}<span>{{ item.name }}{% if search %}<span class="small muted files__where">in {{ item.where }}</span>{% endif %}</span></a></td>
+            <td role="cell" class="files__size nowrap">{{ item.size|filesizeformat }}</td>
+            <td role="cell" class="files__by">{{ item.by.name }}</td>
+            <td role="cell" class="files__date nowrap">{{ item.made_at|date:"M j, Y" }}</td>
+            <td role="cell" class="files__do">
+              <a class="button button--quiet" href="{% url 'drive:download' item.pk %}" download>Download<span class="unseen"> {{ item.name }}</span></a>
+              {% if item.mine %}
+                <details class="menu"><summary>More<span class="unseen"> for {{ item.name }}</span></summary><div>
+                  {% if area == "mine" %}<a href="{% url 'drive:share' item.pk %}">Copy to Family Drive</a>{% endif %}
+                  <a href="{% url 'drive:rename' item.pk %}">Rename</a>
+                  <form method="post" action="{% url 'drive:trash-file' item.pk %}">{% csrf_token %}<button class="link">Move to Trash</button></form>
+                </div></details>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if page.has_other_pages %}
+      <nav class="pages" aria-label="Pages">
+        {% if page.has_previous %}<a href="{% querystring page=page.previous_page_number %}" rel="prev">Previous</a>{% endif %}
+        <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a href="{% querystring page=page.next_page_number %}" rel="next">Next</a>{% endif %}
+      </nav>
+    {% endif %}
+  {% elif search %}
+    <p class="empty">Nothing here has that name.</p>
+  {% else %}
+    <p class="empty">This folder is empty. Press Upload to add photos, videos or documents.</p>
+  {% endif %}
+{% endblock %}

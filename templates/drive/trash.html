@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Trash | {{ project.NAME }}{% endblock %}
+{% block main %}
+  <h1>Trash</h1>
+  <p class="lede">{% if trash_days %}Files here are deleted for good after {{ trash_days }} days.{% else %}Files stay here until you put them back.{% endif %} You see your own files{% if user.is_admin %} and all shared ones{% endif %}.</p>
+  <ul role="list" class="rows trash">
+    {% for item in page %}
+      <li>
+        <span><strong>{{ item.name }}</strong><br><span class="small muted">From {% if item.owner_id %}My Files, only you see this{% else %}Family Drive{% endif %}{% if item.folder %}, in {{ item.folder.name }}{% endif %}. {{ item.size|filesizeformat }}, uploaded by {{ item.by.name }}. Moved here {{ item.trashed_at|date:"M j, Y" }}{% if item.trashed_by_id != user.pk %} by {{ item.trashed_by.name }}{% endif %}.</span></span>
+        <form method="post" action="{% url 'drive:restore' item.pk %}">{% csrf_token %}<button class="button button--quiet">Put back<span class="unseen"> {{ item.name }}</span></button></form>
+      </li>
+    {% empty %}<li>Trash is empty.</li>{% endfor %}
+  </ul>
+  {% include "_pages.html" %}
+{% endblock %}
